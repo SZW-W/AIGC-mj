@@ -1,0 +1,21 @@
+INFO:     Started server process [65185]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
+INFO:     Started server process [66689]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
+INFO:     127.0.0.1:55797 - "GET /api/v1/model-providers HTTP/1.1" 401 Unauthorized
+INFO:     127.0.0.1:55800 - "GET /api/v1/model-providers/platforms HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55799 - "GET /api/v1/settings/default-provider HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55801 - "GET /api/v1/model-providers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55798 - "GET /api/v1/projects?status=active&page=1&page_size=50 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55805 - "GET /api/v1/projects?status=archived&page=1&page_size=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55845 - "GET /api/v1/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56839 - "GET /api/v1/model-providers HTTP/1.1" 401 Unauthorized
+INFO:     127.0.0.1:56842 - "GET /api/v1/settings/default-provider HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56843 - "GET /api/v1/model-providers/platforms HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56841 - "GET /api/v1/model-providers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56840 - "GET /api/v1/projects?status=active&page=1&page_size=50 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56845 - "GET /api/v1/projects?status=archived&page=1&page_size=1 HTTP/1.1" 200 OK

@@ -1,0 +1,16 @@
+$ vite --host 0.0.0.0 --port 5173
+
+  [32m[1mVITE[22m v8.4.0[39m  [2mready in [0m[1m439[22m[2m[0m ms[22m
+
+  [32m➜[39m  [1mLocal[22m:   [36mhttp://localhost:[1m5173[22m/[39m
+  [32m➜[39m  [1mNetwork[22m: [36mhttp://172.20.10.3:[1m5173[22m/[39m  [2men0[22m
+  ➜  Vue DevTools: Open http://localhost:5173/__devtools__/ as a separate window
+  ➜  Vue DevTools: Press Option(⌥)+Shift(⇧)+D in App to toggle the Vue DevTools
+$ vite --host 0.0.0.0 --port 5173
+
+  VITE v8.4.0  ready in 329 ms
+
+  ➜  Local:   http://localhost:5173/
+  ➜  Network: http://172.20.10.3:5173/  en0
+  ➜  Vue DevTools: Open http://localhost:5173/__devtools__/ as a separate window
+  ➜  Vue DevTools: Press Option(⌥)+Shift(⇧)+D in App to toggle the Vue DevTools
