@@ -2,6 +2,7 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import { MagicStick, Picture } from '@element-plus/icons-vue'
 import { assetApi, scriptApi, syncApi } from '@/api'
 
 const route = useRoute()
@@ -141,6 +142,55 @@ async function uploadRef(file: File) {
   await load()
 }
 
+// AI 生成参考图（每资产独立 loading）
+const generating = reactive<Record<number, boolean>>({})
+const batchRunning = ref(false)
+
+const missingCount = computed(() =>
+  filtered.value.filter((a: any) => !['voice', 'bgm'].includes(a.type) && !(a.reference_urls || []).length).length
+)
+
+async function generateBatch() {
+  if (!missingCount.value) {
+    ElMessage.info('所有资产都已有参考图')
+    return
+  }
+  batchRunning.value = true
+  try {
+    const { data } = await assetApi.generateReferenceBatch({ project_id: projectId.value })
+    if (data.total === 0) {
+      ElMessage.info(data.message || '没有需要生成的资产')
+    } else if (data.failed) {
+      ElMessage.warning(`批量生成完成：成功 ${data.succeeded} 个，失败 ${data.failed} 个`)
+    } else {
+      ElMessage.success(`已批量生成 ${data.succeeded} 张参考图`)
+    }
+    await load()
+  } catch {
+    // 错误提示由拦截器统一处理
+  } finally {
+    batchRunning.value = false
+  }
+}
+
+async function generateRef(asset: any) {
+  if (!asset.canonical_prompt?.trim()) {
+    ElMessage.warning('该资产没有标准提示词，请先编辑填写')
+    return
+  }
+  generating[asset.id] = true
+  try {
+    const { data } = await assetApi.generateReference(asset.id)
+    ElMessage.success('参考图已生成')
+    if (current.value?.id === asset.id) current.value = data.asset
+    await load()
+  } catch {
+    // 错误提示由拦截器统一处理
+  } finally {
+    generating[asset.id] = false
+  }
+}
+
 async function confirmDraft(draft: any) {
   await scriptApi.confirmDraft(draft.id)
   ElMessage.success('已确认并创建资产')
@@ -174,6 +224,9 @@ const filtered = computed(() => assets.value)
         <h2 class="page-title">资产库</h2>
         <div class="page-sub">人物 / 场景 / 道具 / 服装 / 音色，版本链可回滚，改动自动计算影响范围</div>
       </div>
+      <el-button :loading="batchRunning" :disabled="!missingCount" @click="generateBatch">
+        {{ batchRunning ? '批量生成中…' : `批量生成缺图（${missingCount}）` }}
+      </el-button>
       <el-button type="primary" @click="createVisible = true">+ 新建资产</el-button>
     </div>
 
@@ -220,11 +273,34 @@ const filtered = computed(() => assets.value)
     </div>
     <div v-else class="asset-grid">
       <div v-for="asset in filtered" :key="asset.id" class="asset-card">
+        <div class="refs">
+          <!-- 已有参考图：首图大图 + 缩略 -->
+          <template v-if="(asset.reference_urls || []).length">
+            <img class="ref-main" :src="asset.reference_urls[0]" alt="ref" />
+            <div v-if="(asset.reference_urls || []).length > 1" class="ref-thumbs">
+              <img v-for="(url, i) in asset.reference_urls.slice(1, 4)" :key="i" :src="url" alt="ref" />
+              <span v-if="asset.reference_urls.length > 4" class="ref-more">+{{ asset.reference_urls.length - 4 }}</span>
+            </div>
+          </template>
+          <!-- 无参考图：引导生成 -->
+          <button v-else class="ref-empty" :disabled="generating[asset.id]" @click="generateRef(asset)">
+            <template v-if="generating[asset.id]">
+              <el-icon class="is-loading"><MagicStick /></el-icon>
+              <span>AI 生成中…</span>
+            </template>
+            <template v-else>
+              <el-icon :size="22"><Picture /></el-icon>
+              <span class="ref-empty-title">AI 生成参考图</span>
+              <span class="ref-empty-hint">基于标准提示词一键出图</span>
+            </template>
+          </button>
+        </div>
+
         <div class="asset-head">
-          <div>
-            <div class="asset-name">{{ asset.name }}</div>
+          <div class="asset-name">{{ asset.name }}</div>
+          <div class="asset-tags">
             <el-tag size="small" effect="plain">{{ asset.type }}</el-tag>
-            <el-tag size="small" type="info" effect="plain" style="margin-left: 6px">v{{ asset.version_no }}</el-tag>
+            <el-tag size="small" type="info" effect="plain">v{{ asset.version_no }}</el-tag>
           </div>
           <el-dropdown>
             <el-button size="small" text>···</el-button>
@@ -236,19 +312,18 @@ const filtered = computed(() => assets.value)
             </template>
           </el-dropdown>
         </div>
-        <div class="refs">
-          <img
-            v-for="(url, i) in (asset.reference_urls || []).slice(0, 3)"
-            :key="i"
-            :src="url"
-            alt="ref"
-          />
-          <div v-if="!(asset.reference_urls || []).length" class="ref-placeholder">无参考图</div>
-        </div>
-        <div class="prompt">{{ asset.canonical_prompt }}</div>
+
+        <div class="prompt">{{ asset.canonical_prompt || '（暂无提示词）' }}</div>
+
         <div class="asset-foot">
           <span class="muted">绑定镜头：{{ asset.bound_shot_count ?? '-' }}</span>
-          <el-button size="small" type="primary" link @click="openEdit(asset)">编辑</el-button>
+          <div class="foot-actions">
+            <el-button size="small" :loading="!!generating[asset.id]"
+              :icon="MagicStick" @click="generateRef(asset)">
+              {{ (asset.reference_urls || []).length ? '再生成' : '生成' }}
+            </el-button>
+            <el-button size="small" type="primary" link @click="openEdit(asset)">编辑</el-button>
+          </div>
         </div>
       </div>
     </div>
@@ -299,9 +374,14 @@ const filtered = computed(() => assets.value)
             <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px">
               <img v-for="(u, i) in current.reference_urls || []" :key="i" :src="u" style="width: 72px; height: 72px; object-fit: cover; border-radius: 6px" />
             </div>
-            <el-upload :auto-upload="false" :show-file-list="false" accept="image/*" :on-change="(f: any) => uploadRef(f.raw)">
-              <el-button size="small">上传参考图</el-button>
-            </el-upload>
+            <div style="display: flex; gap: 8px">
+              <el-button size="small" :loading="!!generating[current.id]" :icon="MagicStick" @click="generateRef(current)">
+                AI 生成参考图
+              </el-button>
+              <el-upload :auto-upload="false" :show-file-list="false" accept="image/*" :on-change="(f: any) => uploadRef(f.raw)">
+                <el-button size="small">上传参考图</el-button>
+              </el-upload>
+            </div>
           </el-form-item>
         </el-form>
         <div class="muted">当前版本 v{{ current.version_no }} · 绑定镜头 {{ current.bound_shot_count ?? 0 }}</div>
@@ -330,65 +410,125 @@ const filtered = computed(() => assets.value)
 <style scoped>
 .asset-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-  gap: 14px;
+  grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+  gap: 16px;
 }
 .asset-card {
-  background: #fff;
-  border: 1px solid var(--line);
+  background: var(--panel-bg, rgba(12, 20, 40, 0.55));
+  backdrop-filter: blur(14px) saturate(160%);
+  -webkit-backdrop-filter: blur(14px) saturate(160%);
+  border: 1px solid var(--panel-border, rgba(61, 214, 198, 0.18));
   border-radius: 12px;
-  padding: 14px;
+  padding: 12px 14px 14px;
   display: flex;
   flex-direction: column;
   gap: 10px;
+  transition: border-color .2s, transform .18s, box-shadow .2s;
 }
-.asset-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
+.asset-card:hover {
+  border-color: var(--panel-border-bright, rgba(61, 214, 198, 0.38));
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
 }
-.asset-name {
-  font-weight: 600;
-  margin-bottom: 6px;
-}
+
+/* 参考图区 */
 .refs {
   display: flex;
   gap: 6px;
-  height: 86px;
+  height: 150px;
+  border-radius: 10px;
+  overflow: hidden;
 }
 .refs img {
-  width: 86px;
-  height: 86px;
   object-fit: cover;
   border-radius: 8px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--panel-border, rgba(61, 214, 198, 0.18));
+  background: rgba(6, 12, 28, 0.6);
 }
-.ref-placeholder {
-  width: 100%;
-  height: 86px;
-  border: 1px dashed var(--line);
-  border-radius: 8px;
+.ref-main {
+  width: 150px;
+  height: 150px;
+  flex-shrink: 0;
+}
+.ref-thumbs {
+  flex: 1;
+  min-width: 0;
   display: flex;
+  flex-direction: column;
+  gap: 6px;
+  position: relative;
+}
+.ref-thumbs img {
+  width: 100%;
+  height: 31px;
+}
+.ref-more {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  font-size: 11px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.55);
+  color: #d8e6f5;
+}
+
+/* 无图引导态 */
+.ref-empty {
+  width: 100%;
+  height: 100%;
+  border: 1.5px dashed var(--panel-border-bright, rgba(61, 214, 198, 0.38));
+  border-radius: 10px;
+  background: rgba(61, 214, 198, 0.05);
+  display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  color: var(--muted);
-  font-size: 12px;
-  background: #fafbfe;
+  gap: 6px;
+  color: var(--brand, #3dd6c6);
+  cursor: pointer;
+  transition: background .2s, border-color .2s;
+  font-size: 13px;
 }
+.ref-empty:hover:not(:disabled) {
+  background: rgba(61, 214, 198, 0.12);
+  box-shadow: 0 0 18px rgba(61, 214, 198, 0.12);
+}
+.ref-empty:disabled { cursor: wait; opacity: 0.85; }
+.ref-empty-title { font-weight: 600; }
+.ref-empty-hint { font-size: 11px; color: var(--muted, #5d6f8d); }
+
+.asset-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.asset-name {
+  font-weight: 600;
+  font-size: 15px;
+  color: var(--text, #e8f4ff);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.asset-tags { display: flex; gap: 5px; margin-left: auto; }
+
 .prompt {
   font-size: 12px;
-  color: #55617a;
+  color: var(--text-2, #9fb6d8);
   line-height: 1.6;
   display: -webkit-box;
-  -webkit-line-clamp: 3;
+  -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
+  min-height: 38px;
 }
 .asset-foot {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  border-top: 1px dashed var(--line);
+  border-top: 1px dashed var(--panel-border, rgba(61, 214, 198, 0.18));
   padding-top: 8px;
 }
+.foot-actions { display: flex; align-items: center; gap: 4px; }
 </style>

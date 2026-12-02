@@ -2,22 +2,36 @@ from datetime import datetime
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
-from sqlalchemy import or_
+from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 from ..db import get_db
 from ..deps import get_current_user, require_project_role
 from ..models import (
     Asset,
+    AssetVersion,
+    AuditLog,
+    CanvasGraph,
     Clip,
+    EntityDraft,
     Episode,
+    ExportPackage,
     GenerationJob,
+    ModelConfig,
+    ModelProvider,
     Project,
     ProjectMember,
+    PromptTemplate,
     Scene,
     Script,
     Shot,
+    ShotAssetBinding,
+    Storyboard,
+    SyncBatch,
     Timeline,
+    TimelineClip,
+    TimelineTrack,
+    UsageLog,
     User,
 )
 from ..utils import serialize
@@ -111,6 +125,41 @@ def purge_project(project_id: int, db: Session = Depends(get_db), user: User = D
     project = db.get(Project, project_id)
     if not project or project.owner_id != user.id:
         raise HTTPException(status_code=404, detail={"code": "ERR_PROJECT_NOT_FOUND", "message": "项目不存在"})
+
+    # 按外键依赖从叶子到根逐层清理，避免 1451 外键约束错误
+    timeline_ids = select(Timeline.id).where(Timeline.project_id == project_id)
+    shot_ids = select(Shot.id).where(Shot.project_id == project_id)
+    asset_ids = select(Asset.id).where(Asset.project_id == project_id)
+
+    for model, cond in [
+        # 无 project_id 的二级子表（引用 timelines / shots / assets）
+        (TimelineClip, TimelineClip.timeline_id.in_(timeline_ids)),
+        (TimelineTrack, TimelineTrack.timeline_id.in_(timeline_ids)),
+        (ShotAssetBinding, ShotAssetBinding.shot_id.in_(shot_ids)),
+        (AssetVersion, AssetVersion.asset_id.in_(asset_ids)),
+        # 有 project_id 的直接子表（先删被引用者，再删引用者）
+        (ExportPackage, ExportPackage.project_id == project_id),   # FK timelines
+        (Clip, Clip.project_id == project_id),                     # FK jobs / shots
+        (GenerationJob, GenerationJob.project_id == project_id),   # FK shots / sync_batches
+        (UsageLog, UsageLog.project_id == project_id),
+        (AuditLog, AuditLog.project_id == project_id),             # FK sync_batches
+        (Asset, Asset.project_id == project_id),
+        (Shot, Shot.project_id == project_id),                     # FK prompt_templates
+        (Storyboard, Storyboard.project_id == project_id),
+        (Scene, Scene.project_id == project_id),                   # FK episodes
+        (Episode, Episode.project_id == project_id),               # FK scripts
+        (EntityDraft, EntityDraft.project_id == project_id),       # FK scripts
+        (Script, Script.project_id == project_id),
+        (PromptTemplate, PromptTemplate.project_id == project_id),
+        (Timeline, Timeline.project_id == project_id),
+        (ModelConfig, ModelConfig.project_id == project_id),
+        (ModelProvider, ModelProvider.project_id == project_id),
+        (SyncBatch, SyncBatch.project_id == project_id),
+        (CanvasGraph, CanvasGraph.project_id == project_id),
+        (ProjectMember, ProjectMember.project_id == project_id),
+    ]:
+        db.query(model).filter(cond).delete(synchronize_session=False)
+
     db.delete(project)
     db.commit()
     return {"ok": True}

@@ -14,3 +14,34 @@ $ vite --host 0.0.0.0 --port 5173
   ➜  Network: http://172.20.10.3:5173/  en0
   ➜  Vue DevTools: Open http://localhost:5173/__devtools__/ as a separate window
   ➜  Vue DevTools: Press Option(⌥)+Shift(⇧)+D in App to toggle the Vue DevTools
+17:15:51 [vite] (client) hmr update /src/views/ProjectsView.vue, /src/layouts/MainLayout.vue, /src/views/LoginView.vue, /src/views/ModelsView.vue, /src/views/PipelineView.vue, /src/layouts/ProjectLayout.vue, /src/views/ScriptView.vue, /src/views/MembersView.vue, /src/views/StoryboardView.vue, /src/views/AssetsView.vue, /src/views/NewProjectView.vue, /src/views/TasksView.vue, /src/views/CanvasView.vue, /src/views/EditorView.vue, /src/views/ExportView.vue, /src/views/UsageView.vue, /src/views/TrashView.vue
+17:16:00 [vite] (client) hmr update /src/views/AssetsView.vue
+17:16:08 [vite] (client) hmr update /src/views/AssetsView.vue
+17:16:25 [vite] (client) hmr update /src/views/AssetsView.vue
+17:16:35 [vite] (client) hmr update /src/views/AssetsView.vue
+17:16:57 [vite] (client) hmr update /src/views/AssetsView.vue?vue&type=style&index=0&scoped=a2ffde4e&lang.css
+17:17:17 [vite] (client) hmr update /src/views/AssetsView.vue
+09:05:51 [vite] (client) hmr update /src/views/ProjectsView.vue, /src/layouts/MainLayout.vue, /src/views/LoginView.vue, /src/views/ModelsView.vue, /src/views/PipelineView.vue, /src/layouts/ProjectLayout.vue, /src/views/ScriptView.vue, /src/views/MembersView.vue, /src/views/StoryboardView.vue, /src/views/AssetsView.vue, /src/views/NewProjectView.vue, /src/views/TasksView.vue, /src/views/CanvasView.vue, /src/views/EditorView.vue, /src/views/ExportView.vue, /src/views/UsageView.vue, /src/views/TrashView.vue
+09:06:00 [vite] (client) hmr update /src/views/AssetsView.vue
+09:06:05 [vite] (client) hmr update /src/views/AssetsView.vue
+09:06:26 [vite] (client) hmr update /src/views/StoryboardView.vue?vue&type=style&index=0&scoped=a7c3abdb&lang.css
+09:06:42 [vite] (client) hmr update /src/views/CanvasView.vue?vue&type=style&index=0&scoped=12412a04&lang.css
+09:06:54 [vite] (client) hmr update /src/styles/main.css
+09:22:06 [vite] (client) hmr update /src/views/PipelineView.vue
+09:22:30 [vite] (client) hmr update /src/views/PipelineView.vue
+09:22:40 [vite] (client) hmr update /src/views/PipelineView.vue
+09:22:57 [vite] (client) hmr update /src/views/PipelineView.vue?vue&type=style&index=0&scoped=01b1b574&lang.css
+09:23:08 [vite] (client) hmr update /src/styles/main.css
+09:25:26 [vite] (client) hmr update /src/views/ScriptView.vue?vue&type=style&index=0&scoped=61499b0e&lang.css
+09:25:51 [vite] (client) hmr update /src/views/ModelsView.vue?vue&type=style&index=0&scoped=4dc0686e&lang.css
+09:30:18 [vite] (client) hmr update /src/views/ProjectsView.vue, /src/layouts/MainLayout.vue, /src/views/LoginView.vue, /src/views/ModelsView.vue, /src/views/PipelineView.vue, /src/layouts/ProjectLayout.vue, /src/views/ScriptView.vue, /src/views/MembersView.vue, /src/views/StoryboardView.vue, /src/views/AssetsView.vue, /src/views/NewProjectView.vue, /src/views/TasksView.vue, /src/views/CanvasView.vue, /src/views/EditorView.vue, /src/views/ExportView.vue, /src/views/UsageView.vue, /src/views/TrashView.vue
+09:30:18 [vite] (client) hmr update /src/views/ProjectsView.vue, /src/layouts/MainLayout.vue, /src/views/LoginView.vue, /src/views/ModelsView.vue, /src/views/PipelineView.vue, /src/layouts/ProjectLayout.vue, /src/views/ScriptView.vue, /src/views/MembersView.vue, /src/views/StoryboardView.vue, /src/views/AssetsView.vue, /src/views/NewProjectView.vue, /src/views/TasksView.vue, /src/views/CanvasView.vue, /src/views/EditorView.vue, /src/views/ExportView.vue, /src/views/UsageView.vue, /src/views/TrashView.vue
+09:30:18 [vite] (client) hmr update /src/views/PipelineView.vue, /src/views/ScriptView.vue
+09:30:21 [vite] (client) page reload src/main.ts
+09:30:21 [vite] (client) page reload src/router/index.ts
+09:30:21 [vite] (client) hmr update /src/layouts/MainLayout.vue, /src/views/LoginView.vue
+09:30:21 [vite] (client) hmr update /src/views/PipelineView.vue, /src/layouts/ProjectLayout.vue, /src/views/ScriptView.vue, /src/views/MembersView.vue
+09:30:21 [vite] (client) hmr update /src/layouts/MainLayout.vue, /src/views/ModelsView.vue
+09:30:21 [vite] (client) hmr update /src/styles/main.css
+09:30:21 [vite] vite.config.ts changed, restarting server...
+09:30:21 [vite] server restarted.

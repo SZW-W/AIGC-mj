@@ -56,6 +56,9 @@ export const assetApi = {
     form.append('file', file)
     return client.post(`/assets/${id}/references`, form, { headers: { 'Content-Type': 'multipart/form-data' } })
   },
+  generateReference: (id: number) => client.post(`/assets/${id}/generate-reference`, null, { timeout: 200000 }),
+  generateReferenceBatch: (data: { project_id: number; asset_ids?: number[] }) =>
+    client.post('/assets/generate-references/batch', data, { timeout: 600000 }),
   remove: (id: number) => client.delete(`/assets/${id}`),
   impact: (id: number) => client.get(`/assets/${id}/impact`),
 }

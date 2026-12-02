@@ -285,17 +285,25 @@ function platformBadge(p: string) {
   gap: 16px;
 }
 .provider-card {
-  background: #fff;
-  border: 1px solid var(--line);
+  background: var(--panel-bg, rgba(12, 20, 40, 0.55));
+  backdrop-filter: blur(14px) saturate(160%);
+  -webkit-backdrop-filter: blur(14px) saturate(160%);
+  border: 1px solid var(--panel-border, rgba(61, 214, 198, 0.18));
   border-radius: 12px;
   padding: 16px;
   display: flex;
   flex-direction: column;
   gap: 12px;
+  transition: border-color .2s, transform .18s, box-shadow .2s;
+}
+.provider-card:hover {
+  border-color: var(--panel-border-bright, rgba(61, 214, 198, 0.38));
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
 }
 .provider-card.default {
-  border-color: var(--brand);
-  box-shadow: 0 4px 16px rgba(64, 158, 255, 0.12);
+  border-color: var(--panel-border-bright, rgba(61, 214, 198, 0.38));
+  box-shadow: 0 0 20px rgba(61, 214, 198, 0.12);
 }
 .provider-head {
   display: flex;

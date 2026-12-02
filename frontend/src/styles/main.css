@@ -533,12 +533,19 @@ a:hover { color: #5ee0d2; }
 .el-button.is-link { --el-button-text-color: var(--brand); }
 
 .el-input__wrapper,
+.el-select__wrapper,
 .el-textarea__inner {
   background: rgba(8, 14, 30, 0.80) !important;
   border-color: var(--panel-border) !important;
   box-shadow: 0 0 0 1px var(--panel-border) inset !important;
   color: var(--text) !important;
   border-radius: 8px;
+}
+.el-select__wrapper.is-focused {
+  box-shadow: 0 0 0 1px var(--brand) inset, 0 0 0 3px rgba(61, 214, 198, 0.12) !important;
+}
+.el-select__placeholder, .el-select__selected-item {
+  color: var(--text);
 }
 .el-input__wrapper.is-focus,
 .el-textarea__inner:focus {
@@ -649,6 +656,24 @@ a:hover { color: #5ee0d2; }
 .el-tabs__item { color: var(--text-2); }
 .el-tabs__item.is-active { color: var(--brand); }
 .el-tabs__active-bar { background: var(--brand); height: 2px; }
+
+/* el-steps 步骤条 */
+.el-step__title { color: var(--muted); font-weight: 500; }
+.el-step__title.is-process { color: var(--text); font-weight: 700; }
+.el-step__title.is-finish { color: var(--brand); }
+.el-step__description { color: var(--muted); }
+.el-step__head.is-finish .el-step__icon, .el-step__head.is-process .el-step__icon {
+  background: rgba(61, 214, 198, 0.12);
+  border-color: rgba(61, 214, 198, 0.5);
+  color: var(--brand);
+}
+.el-step__head.is-wait .el-step__icon {
+  background: rgba(20, 30, 55, 0.6);
+  border-color: var(--panel-border);
+  color: var(--muted);
+}
+.el-step__line { background-color: var(--panel-border) !important; }
+.el-step__icon { background: rgba(6, 12, 28, 0.6); }
 
 .el-upload { color: var(--text-2); }
 .el-upload-dragger {

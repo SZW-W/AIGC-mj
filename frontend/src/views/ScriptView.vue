@@ -298,14 +298,25 @@ async function parse() {
   border-radius: 8px;
   cursor: pointer;
   border: 1px solid transparent;
+  color: var(--text-2, #9fb6d8);
+  transition: background .15s, border-color .15s, color .15s;
 }
 .list-item:hover {
-  background: #f5f9ff;
+  background: rgba(61, 214, 198, 0.10);
+  color: var(--text, #e8f4ff);
 }
 .list-item.active {
-  background: #e8f3ff;
-  border-color: #bcdcff;
+  background: linear-gradient(135deg, rgba(61, 214, 198, 0.22), rgba(183, 110, 240, 0.14));
+  border-color: var(--panel-border-bright, rgba(61, 214, 198, 0.38));
+  color: var(--brand, #3dd6c6);
+  font-weight: 600;
+  box-shadow: 0 0 14px rgba(61, 214, 198, 0.15), inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
+.list-item.active .sub,
+.list-item .sub {
+  color: var(--muted, #5d6f8d);
+}
+.list-item.active .sub { color: rgba(61, 214, 198, 0.75); }
 .detail {
   min-height: 420px;
 }
