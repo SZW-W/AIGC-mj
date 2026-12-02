@@ -3,8 +3,10 @@ import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { projectApi, scriptApi } from '@/api'
+import { useProjectStore } from '@/stores/project'
 
 const router = useRouter()
+const store = useProjectStore()
 const step = ref(0)
 const submitting = ref(false)
 const uploading = ref(false)
@@ -65,15 +67,12 @@ async function create() {
       episode_duration_sec: form.value.episode_duration_sec,
       style_profile: { style: form.value.style },
     })
-    localStorage.setItem(
-      `pending_content_${data.id}`,
-      JSON.stringify({
-        inspiration: form.value.sourceType === 'inspiration' ? form.value.inspiration : '',
-        novel_text: form.value.sourceType === 'novel' ? form.value.novelText : '',
-      }),
-    )
+    if (form.value.sourceType === 'inspiration' && form.value.inspiration.trim()) {
+      // 灵感通过 pinia store 内存传递到流水线页预填（不自动调用模型）
+      store.pendingInspiration = { projectId: data.id, text: form.value.inspiration }
+    }
     ElMessage.success('项目创建成功')
-    router.push(`/projects/${data.id}/pipeline?autostart=1`)
+    router.push(`/projects/${data.id}/pipeline`)
   } finally {
     submitting.value = false
   }
@@ -102,7 +101,7 @@ async function create() {
         <el-col :span="12">
           <div class="mode-card" :class="{ active: form.mode === 'pipeline' }" @click="form.mode = 'pipeline'">
             <h3>流水线模式</h3>
-            <p>向导式步骤条，用户只在“资产确认”和“分镜确认”两处介入，自动跑完剧本→资产→分镜→生成→编辑→导出。</p>
+            <p>向导式步骤条：剧本→资产→分镜→生成→编辑→导出，每一步手动触发、按需调用模型，资产确认与分镜确认两处集中人工把关。</p>
             <el-tag type="success" effect="plain">效率优先</el-tag>
           </div>
         </el-col>
@@ -197,7 +196,7 @@ async function create() {
         style="margin-top: 14px"
         type="info"
         :closable="false"
-        title="创建后将自动进入流水线，按当前配置（集数/画幅/风格）生成剧本。内测使用演示生成器兜底，保证流程可跑通。"
+        title="创建后将进入流水线并自动填入灵感；剧本生成需手动点击「开始生成剧本」触发，调用外部模型才会产生实际费用。"
       />
     </div>
 

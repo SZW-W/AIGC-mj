@@ -45,3 +45,22 @@ $ vite --host 0.0.0.0 --port 5173
 09:30:21 [vite] (client) hmr update /src/styles/main.css
 09:30:21 [vite] vite.config.ts changed, restarting server...
 09:30:21 [vite] server restarted.
+10:07:21 [vite] (client) hmr update /src/views/PipelineView.vue
+10:07:26 [vite] (client) hmr update /src/views/PipelineView.vue
+10:07:32 [vite] (client) hmr update /src/views/PipelineView.vue
+10:07:42 [vite] (client) hmr update /src/views/PipelineView.vue
+10:07:51 [vite] (client) hmr update /src/views/NewProjectView.vue
+10:07:58 [vite] (client) hmr update /src/views/NewProjectView.vue
+10:12:54 [vite] (client) hmr update /src/views/NewProjectView.vue
+10:13:12 [vite] (client) hmr update /src/views/NewProjectView.vue
+10:13:18 [vite] (client) hmr update /src/views/PipelineView.vue
+10:16:32 [vite] (client) hmr update /src/views/ScriptView.vue, /src/layouts/ProjectLayout.vue, /src/views/PipelineView.vue, /src/views/MembersView.vue
+10:16:37 [vite] (client) hmr update /src/views/NewProjectView.vue
+10:16:42 [vite] (client) hmr update /src/views/NewProjectView.vue
+10:16:48 [vite] (client) hmr update /src/views/PipelineView.vue
+10:16:52 [vite] (client) hmr update /src/views/PipelineView.vue
+10:16:58 [vite] (client) hmr update /src/views/PipelineView.vue
+10:17:04 [vite] (client) hmr update /src/views/PipelineView.vue
+10:20:33 [vite] (client) hmr update /src/views/ScriptView.vue, /src/layouts/ProjectLayout.vue, /src/views/PipelineView.vue, /src/views/MembersView.vue, /src/views/NewProjectView.vue
+10:20:38 [vite] (client) hmr update /src/views/NewProjectView.vue
+10:20:58 [vite] (client) hmr update /src/views/PipelineView.vue

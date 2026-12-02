@@ -23,17 +23,8 @@ const activeStep = ref(0)
 const selectedEpisodeId = ref<number | null>(null)
 const shotTotal = ref(0)
 const jobStats = ref<any>({})
-
-const pending = computed(() => {
-  const raw = localStorage.getItem(`pending_content_${projectId.value}`)
-  if (!raw) return null
-  try {
-    return JSON.parse(raw)
-  } catch {
-    return null
-  }
-})
-
+// 新建项目带入的预填内容：只填充、不自动调用模型（避免未经确认的扣费）
+const prefilled = ref(false)
 async function load() {
   loading.value = true
   try {
@@ -77,14 +68,13 @@ function stepLabel(i: number) {
   return s === 'done' ? '已完成' : s === 'active' ? '进行中' : '待执行'
 }
 
-async function autoStart() {
-  const content = pending.value
-  if (!content) return
-  if (!store.current) await store.load(projectId.value)
-  inspiration.value = content.inspiration || ''
-  if (!scriptId.value) {
-    await generate(content.inspiration, content.novel_text)
-    localStorage.removeItem(`pending_content_${projectId.value}`)
+// 新建项目跳转过来时：仅预填创作内容，由用户手动点击才开始生成（产生模型费用）
+// 注意：PipelineView 初次挂载会被 ProjectLayout 的 loading 切换卸载重建，所以这里只读不消费
+function prefillFromNewProject() {
+  const pendingInspiration = store.pendingInspiration
+  if (pendingInspiration && pendingInspiration.projectId === projectId.value && !inspiration.value) {
+    inspiration.value = pendingInspiration.text
+    prefilled.value = true
   }
 }
 
@@ -93,6 +83,8 @@ async function generate(insp: string, novel = '') {
     ElMessage.warning('请输入灵感或上传小说')
     return
   }
+  // 用户已手动确认生成，清除新建项目带入的预填内容
+  store.pendingInspiration = null
   generating.value = true
   streamText.value = ''
   try {
@@ -185,8 +177,8 @@ async function expandToCanvas() {
 }
 
 onMounted(async () => {
+  prefillFromNewProject()
   await load()
-  if (route.query.autostart) await autoStart()
 })
 </script>
 
@@ -215,7 +207,20 @@ onMounted(async () => {
 
     <div class="panel">
       <template v-if="!scriptId">
-        <h3 style="margin-top: 0">步骤 1 · 生成剧本</h3>
+        <h3 style="margin-top: 0">步骤 1 · 生成剧本（手动触发）</h3>
+        <el-alert
+          v-if="prefilled"
+          style="margin-bottom: 12px"
+          type="info"
+          :closable="false"
+          title="已为你填入新建项目时的创作内容。确认无误后，点击下方按钮才会调用模型开始生成。"
+        />
+        <el-alert
+          style="margin-bottom: 12px"
+          type="warning"
+          :closable="false"
+          title="费用提示：生成剧本会调用已配置的模型（按次计费）；未配置模型时使用免费演示生成器。生成前请确认灵感内容。"
+        />
         <el-input
           v-model="inspiration"
           type="textarea"
@@ -224,7 +229,7 @@ onMounted(async () => {
         />
         <div style="margin-top: 12px">
           <el-button type="primary" :loading="generating" @click="generate(inspiration)">
-            生成分场剧本（SSE 流式）
+            开始生成剧本
           </el-button>
           <el-button @click="router.push(`/projects/${projectId}/script`)">前往剧本页上传小说</el-button>
         </div>

@@ -6,6 +6,9 @@ export const useProjectStore = defineStore('project', {
     current: null as any,
     overview: null as any,
     loading: false,
+    // 新建项目带入的灵感预填（内存传递；PipelineView 首次挂载会被 ProjectLayout 的 loading 切换卸载重建，
+    // 因此预填只读不消费，用户点击「开始生成剧本」时才清除）
+    pendingInspiration: null as { projectId: number; text: string } | null,
   }),
   getters: {
     projectId: (state) => state.current?.id as number | undefined,
