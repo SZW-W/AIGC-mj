@@ -9,6 +9,7 @@
 """
 from __future__ import annotations
 
+import asyncio
 import json
 import time
 from dataclasses import dataclass
@@ -233,11 +234,23 @@ async def test_connection(resolved: ResolvedProvider, prompt: str = "你好，�
         }
 
 
+DASHSCOPE_BASE = "https://dashscope.aliyuncs.com/api/v1"
+
+
 async def generate_image(resolved: ResolvedProvider, prompt: str, size: str = "1024x1024") -> str:
-    """返回图片 URL（b64 也转 data url）；失败抛出 GatewayError 由调用方降级。"""
+    """返回图片 URL（b64 也转 data url）；失败抛出 GatewayError 由调用方降级。
+
+    阿里百炼的 OpenAI 兼容端点不支持 /images/generations，
+    DashScope 平台走原生异步任务 API（提交 + 轮询）。
+    """
     provider = resolved.provider
     if not resolved.api_key:
         raise GatewayError("该模型供应商未配置 API Key", 400)
+
+    # DashScope（阿里百炼）走原生异步接口，size 用 * 分隔
+    if (provider.platform or "").lower() == "bailian":
+        return await _generate_image_dashscope(resolved, prompt, size)
+
     url = _endpoint(provider, "/images/generations")
     payload = {"model": resolved.model_name, "prompt": prompt, "n": 1, "size": size}
     timeout = httpx.Timeout(min(provider.timeout_sec or 120, 180), connect=15)
@@ -255,6 +268,52 @@ async def generate_image(resolved: ResolvedProvider, prompt: str, size: str = "1
     if item.get("b64_json"):
         return f"data:image/png;base64,{item['b64_json']}"
     raise GatewayError("图像生成返回格式异常")
+
+
+async def _generate_image_dashscope(resolved: ResolvedProvider, prompt: str, size: str) -> str:
+    """DashScope 原生异步图像生成：提交任务 → 轮询 → 返回图片 URL。"""
+    model = resolved.model_name or DEFAULT_MODELS["bailian"]["image"]
+    dash_size = size.replace("x", "*")
+    headers = {
+        "Authorization": f"Bearer {resolved.api_key}",
+        "X-DashScope-Async": "enable",
+        "Content-Type": "application/json",
+    }
+    timeout = httpx.Timeout(min(resolved.provider.timeout_sec or 120, 180), connect=15)
+    async with httpx.AsyncClient(timeout=timeout) as client:
+        submit = await client.post(
+            f"{DASHSCOPE_BASE}/services/aigc/text2image/image-synthesis",
+            headers=headers,
+            json={"model": model, "input": {"prompt": prompt}, "parameters": {"size": dash_size, "n": 1}},
+        )
+        if submit.status_code >= 400:
+            raise GatewayError(f"图像任务提交失败({submit.status_code}): {submit.text[:200]}")
+        output = (submit.json().get("output") or {})
+        task_id = output.get("task_id")
+        if not task_id:
+            raise GatewayError(f"图像任务提交异常: {submit.text[:200]}")
+
+        # 轮询任务状态（最多 ~150s）
+        poll_interval = 2.5
+        for _ in range(60):
+            await asyncio.sleep(poll_interval)
+            tr = await client.get(f"{DASHSCOPE_BASE}/tasks/{task_id}", headers={"Authorization": f"Bearer {resolved.api_key}"})
+            td = tr.json().get("output") or {}
+            status = td.get("task_status")
+            if status == "SUCCEEDED":
+                results = td.get("results") or []
+                if results and results[0].get("url"):
+                    return results[0]["url"]
+                raise GatewayError(f"图像任务成功但无结果: {str(td)[:200]}")
+            if status in ("FAILED", "CANCELED", "UNKNOWN"):
+                raise GatewayError(f"图像任务失败: {td.get('code', '')} {td.get('message', '')[:200]}")
+            poll_interval = min(poll_interval + 0.5, 5)
+        raise GatewayError("图像任务轮询超时")
+
+
+async def generate_asset_reference(resolved: ResolvedProvider, prompt: str, size: str = "720x1280") -> str:
+    """资产参考图：默认 720x1280（wanx 宽高限制 512-1440 内）。"""
+    return await generate_image(resolved, prompt, size)
 
 
 def _cost_hint(provider: ModelProvider, capability: str) -> dict:

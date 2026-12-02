@@ -66,6 +66,17 @@ function computeStep() {
   else activeStep.value = 5
 }
 
+// 步骤卡片状态：已完成的暗淡、进行中的高亮、未到的弱化
+function stepState(i: number): 'done' | 'active' | 'wait' {
+  if (i < activeStep.value) return 'done'
+  if (i === activeStep.value) return 'active'
+  return 'wait'
+}
+function stepLabel(i: number) {
+  const s = stepState(i)
+  return s === 'done' ? '已完成' : s === 'active' ? '进行中' : '待执行'
+}
+
 async function autoStart() {
   const content = pending.value
   if (!content) return
@@ -224,24 +235,38 @@ onMounted(async () => {
 
       <template v-else>
         <div class="step-grid">
-          <div class="step-card">
-            <h3>1 · 剧本</h3>
+          <div class="step-card" :class="stepState(0)">
+            <div class="step-band"></div>
+            <div class="step-head">
+              <h3>1 · 剧本</h3>
+              <span class="step-badge">{{ stepLabel(0) }}</span>
+            </div>
             <p class="muted">{{ overview?.counts?.episodes }} 集 / {{ overview?.counts?.scenes }} 场</p>
-            <el-button size="small" @click="router.push(`/projects/${projectId}/script`)">查看与编辑剧本</el-button>
+            <div class="step-actions">
+              <el-button size="small" @click="router.push(`/projects/${projectId}/script`)">查看与编辑剧本</el-button>
+            </div>
           </div>
-          <div class="step-card">
-            <h3>2 · 资产</h3>
+          <div class="step-card" :class="stepState(1)">
+            <div class="step-band"></div>
+            <div class="step-head">
+              <h3>2 · 资产</h3>
+              <span class="step-badge">{{ stepLabel(1) }}</span>
+            </div>
             <p class="muted">{{ overview?.counts?.assets }} 个资产 · 待确认 {{ drafts.length }}</p>
-            <div style="display: flex; gap: 8px; flex-wrap: wrap">
+            <div class="step-actions">
               <el-button size="small" type="primary" @click="parseEntities">解析实体</el-button>
               <el-button size="small" :disabled="!drafts.length" @click="confirmDrafts">批量确认</el-button>
               <el-button size="small" @click="router.push(`/projects/${projectId}/assets`)">资产库</el-button>
             </div>
           </div>
-          <div class="step-card">
-            <h3>3 · 分镜</h3>
+          <div class="step-card" :class="stepState(2)">
+            <div class="step-band"></div>
+            <div class="step-head">
+              <h3>3 · 分镜</h3>
+              <span class="step-badge">{{ stepLabel(2) }}</span>
+            </div>
             <p class="muted">镜头总数 {{ shotTotal }}</p>
-            <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap">
+            <div class="step-actions">
               <el-select v-model="selectedEpisodeId" size="small" style="width: 150px" placeholder="选择集">
                 <el-option v-for="ep in episodes" :key="ep.id" :label="`第${ep.episode_no}集 ${ep.title}`" :value="ep.id" />
               </el-select>
@@ -249,23 +274,39 @@ onMounted(async () => {
               <el-button size="small" @click="router.push(`/projects/${projectId}/storyboard`)">故事板</el-button>
             </div>
           </div>
-          <div class="step-card">
-            <h3>4 · 生成</h3>
+          <div class="step-card" :class="stepState(3)">
+            <div class="step-band"></div>
+            <div class="step-head">
+              <h3>4 · 生成</h3>
+              <span class="step-badge">{{ stepLabel(3) }}</span>
+            </div>
             <p class="muted">任务 {{ jobStats.total || 0 }} · 成功 {{ jobStats.SUCCEEDED || 0 }} · 失败 {{ jobStats.FAILED || 0 }}</p>
-            <div style="display: flex; gap: 8px; flex-wrap: wrap">
+            <div class="step-actions">
               <el-button size="small" type="primary" :disabled="!shotTotal" @click="batchGenerate">批量生成本集</el-button>
               <el-button size="small" @click="router.push(`/projects/${projectId}/tasks`)">任务中心</el-button>
             </div>
           </div>
-          <div class="step-card">
-            <h3>5 · 编辑</h3>
+          <div class="step-card" :class="stepState(4)">
+            <div class="step-band"></div>
+            <div class="step-head">
+              <h3>5 · 编辑</h3>
+              <span class="step-badge">{{ stepLabel(4) }}</span>
+            </div>
             <p class="muted">片段 {{ overview?.counts?.clips }} · 多轨时间轴</p>
-            <el-button size="small" @click="router.push(`/projects/${projectId}/editor`)">进入非线性编辑</el-button>
+            <div class="step-actions">
+              <el-button size="small" @click="router.push(`/projects/${projectId}/editor`)">进入非线性编辑</el-button>
+            </div>
           </div>
-          <div class="step-card">
-            <h3>6 · 导出</h3>
+          <div class="step-card" :class="stepState(5)">
+            <div class="step-band"></div>
+            <div class="step-head">
+              <h3>6 · 导出</h3>
+              <span class="step-badge">{{ stepLabel(5) }}</span>
+            </div>
             <p class="muted">MP4 / 剪映草稿</p>
-            <el-button size="small" type="primary" @click="router.push(`/projects/${projectId}/export`)">去导出</el-button>
+            <div class="step-actions">
+              <el-button size="small" type="primary" @click="router.push(`/projects/${projectId}/export`)">去导出</el-button>
+            </div>
           </div>
         </div>
         <div v-if="streamText" class="stream-box" style="margin-top: 16px">{{ streamText }}</div>
@@ -292,18 +333,78 @@ onMounted(async () => {
   gap: 14px;
 }
 .step-card {
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  padding: 14px;
-  background: #fbfcff;
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--panel-border, rgba(61, 214, 198, 0.18));
+  border-radius: 12px;
+  padding: 14px 14px 14px;
+  background: var(--panel-bg, rgba(12, 20, 40, 0.55));
+  backdrop-filter: blur(14px) saturate(160%);
+  -webkit-backdrop-filter: blur(14px) saturate(160%);
+  transition: border-color .2s, transform .18s, box-shadow .2s, opacity .2s;
+}
+.step-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+/* 顶部渐变色带 */
+.step-band {
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--brand, #3dd6c6), transparent);
+  opacity: 0.45;
+}
+.step-card.done { opacity: 0.78; }
+.step-card.done .step-band { background: linear-gradient(90deg, transparent, var(--success, #3dd68c), transparent); opacity: 0.7; }
+.step-card.active {
+  border-color: var(--panel-border-bright, rgba(61, 214, 198, 0.38));
+  box-shadow: 0 0 22px rgba(61, 214, 198, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+.step-card.active .step-band { opacity: 1; }
+.step-card.wait { opacity: 0.62; }
+.step-card.wait .step-band { opacity: 0.18; }
+
+.step-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
 }
 .step-card h3 {
-  margin: 0 0 8px;
+  margin: 0;
   font-size: 15px;
+  color: var(--text, #e8f4ff);
+}
+.step-badge {
+  font-size: 10px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+  color: var(--text-2, #9fb6d8);
+  background: rgba(20, 30, 55, 0.7);
+  border: 1px solid var(--panel-border, rgba(61, 214, 198, 0.18));
+}
+.step-card.active .step-badge {
+  color: var(--brand, #3dd6c6);
+  background: rgba(61, 214, 198, 0.15);
+  border-color: rgba(61, 214, 198, 0.45);
+  font-weight: 700;
+}
+.step-card.done .step-badge {
+  color: var(--success, #3dd68c);
+  background: rgba(61, 214, 140, 0.12);
+  border-color: rgba(61, 214, 140, 0.4);
 }
 .step-card p {
-  margin: 0 0 12px;
+  margin: 8px 0 12px;
   font-size: 13px;
+}
+.step-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
 }
 .cursor {
   animation: blink 1s steps(2) infinite;

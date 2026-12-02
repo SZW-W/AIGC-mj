@@ -281,10 +281,18 @@ const shots = computed(() => storyboard.value?.shots || [])
   gap: 14px;
 }
 .shot-card {
-  border: 1px solid var(--line);
+  border: 1px solid var(--panel-border, rgba(61, 214, 198, 0.18));
   border-radius: 12px;
   overflow: hidden;
-  background: #fff;
+  background: var(--panel-bg, rgba(12, 20, 40, 0.55));
+  backdrop-filter: blur(14px) saturate(160%);
+  -webkit-backdrop-filter: blur(14px) saturate(160%);
+  transition: border-color .2s, transform .18s, box-shadow .2s;
+}
+.shot-card:hover {
+  border-color: var(--panel-border-bright, rgba(61, 214, 198, 0.38));
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
 }
 .shot-card.picked {
   outline: 2px solid var(--brand);
@@ -292,11 +300,11 @@ const shots = computed(() => storyboard.value?.shots || [])
 .thumb {
   position: relative;
   height: 150px;
-  background: #1b2236;
+  background: linear-gradient(135deg, #0d1a32, #16264a);
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #8fa3c8;
+  color: var(--text-2, #9fb6d8);
   font-size: 12px;
   cursor: pointer;
   overflow: hidden;
@@ -305,6 +313,17 @@ const shots = computed(() => storyboard.value?.shots || [])
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+.placeholder-flag {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  background: rgba(255, 185, 74, 0.85);
+  color: #2a1a00;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 10px;
 }
 .shot-no {
   position: absolute;
@@ -334,7 +353,7 @@ const shots = computed(() => storyboard.value?.shots || [])
   gap: 8px;
   align-items: center;
   font-size: 12px;
-  color: var(--muted);
+  color: var(--text-2, #9fb6d8);
   margin-bottom: 6px;
 }
 .shot-action {
@@ -342,10 +361,11 @@ const shots = computed(() => storyboard.value?.shots || [])
   line-height: 1.6;
   max-height: 58px;
   overflow: hidden;
+  color: var(--text, #e8f4ff);
 }
 .shot-dialogue {
   font-size: 12px;
-  color: #b7791f;
+  color: #ffd978;
   margin-top: 6px;
 }
 .bindings {
@@ -357,7 +377,7 @@ const shots = computed(() => storyboard.value?.shots || [])
 .shot-ops {
   display: flex;
   gap: 4px;
-  border-top: 1px dashed var(--line);
+  border-top: 1px dashed var(--panel-border, rgba(61, 214, 198, 0.18));
   margin-top: 8px;
   padding-top: 6px;
 }

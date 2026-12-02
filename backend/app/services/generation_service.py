@@ -94,11 +94,12 @@ def _placeholder_image(project: Project, shot: Shot, prompt: str) -> bytes:
 
 
 def _aspect_size(project: Project) -> str:
+    """wanx2.1-t2i 等模型宽高限制 512-1440，取官方推荐枚举尺寸。"""
     if (project.aspect_ratio or "9:16") == "16:9":
-        return "1536x864"
+        return "1280x720"
     if (project.aspect_ratio or "9:16") == "1:1":
         return "1024x1024"
-    return "864x1536"
+    return "720x1280"
 
 
 async def _generate_media(db: Session, project: Project, shot: Shot, job: GenerationJob, resolved) -> tuple[str, bool]:

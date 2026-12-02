@@ -19,3 +19,498 @@ INFO:     127.0.0.1:56843 - "GET /api/v1/model-providers/platforms HTTP/1.1" 200
 INFO:     127.0.0.1:56841 - "GET /api/v1/model-providers HTTP/1.1" 200 OK
 INFO:     127.0.0.1:56840 - "GET /api/v1/projects?status=active&page=1&page_size=50 HTTP/1.1" 200 OK
 INFO:     127.0.0.1:56845 - "GET /api/v1/projects?status=archived&page=1&page_size=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57978 - "GET /api/v1/projects/2 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57977 - "GET /api/v1/projects/2/overview HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57980 - "GET /api/v1/scripts/2 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57979 - "GET /api/v1/projects/2/overview HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57982 - "GET /api/v1/entity-drafts?project_id=2&status=pending HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57984 - "GET /api/v1/scripts/2 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57987 - "GET /api/v1/entity-drafts?project_id=2&status=pending HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57990 - "GET /api/v1/projects/2/scripts HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57992 - "GET /api/v1/scripts/2 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57994 - "GET /api/v1/projects/2/scripts HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57996 - "GET /api/v1/scripts/2 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57998 - "GET /api/v1/projects/2/storyboards HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58000 - "GET /api/v1/storyboards/3 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58002 - "GET /api/v1/clips?project_id=2 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58007 - "GET /files/projects/2/generation/d738b65b57f840c7ac2f9c9aa80a4397.png HTTP/1.1" 304 Not Modified
+INFO:     127.0.0.1:58008 - "GET /files/projects/2/generation/8ce19384adb74517b5cdbca74090b404.png HTTP/1.1" 304 Not Modified
+INFO:     127.0.0.1:58006 - "GET /files/projects/2/generation/e306db40b7114f838e91c7f88b81721a.png HTTP/1.1" 304 Not Modified
+INFO:     127.0.0.1:58010 - "GET /api/v1/assets?project_id=2 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58013 - "GET /api/v1/entity-drafts?project_id=2&status=pending HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58014 - "GET /api/v1/assets?project_id=2&type=all HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58032 - "GET /api/v1/model-providers/platforms HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58031 - "GET /api/v1/settings/default-provider HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58030 - "GET /api/v1/model-providers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60403 - "GET /api/v1/model-providers HTTP/1.1" 401 Unauthorized
+INFO:     127.0.0.1:60406 - "GET /api/v1/model-providers/platforms HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60405 - "GET /api/v1/settings/default-provider HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60410 - "GET /api/v1/model-providers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60404 - "GET /api/v1/projects?status=active&page=1&page_size=50 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60412 - "GET /api/v1/projects?status=archived&page=1&page_size=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60668 - "GET /api/v1/model-providers HTTP/1.1" 401 Unauthorized
+INFO:     127.0.0.1:60670 - "GET /api/v1/projects?status=active&page=1&page_size=50 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60672 - "GET /api/v1/projects?status=archived&page=1&page_size=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60677 - "GET /api/v1/projects/2 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60676 - "GET /api/v1/projects/2/overview HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60681 - "GET /api/v1/scripts/2 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60679 - "GET /api/v1/projects/2/overview HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60683 - "GET /api/v1/entity-drafts?project_id=2&status=pending HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60685 - "GET /api/v1/scripts/2 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60687 - "GET /api/v1/entity-drafts?project_id=2&status=pending HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60712 - "GET /api/v1/projects/2/scripts HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60714 - "GET /api/v1/scripts/2 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60718 - "GET /api/v1/entity-drafts?project_id=2&status=pending HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60717 - "GET /api/v1/assets?project_id=2&type=all HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60924 - "GET /api/v1/model-providers/platforms HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60923 - "GET /api/v1/settings/default-provider HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60922 - "GET /api/v1/model-providers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60926 - "POST /api/v1/model-providers/3/test HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61012 - "POST /api/v1/auth/login HTTP/1.1" 401 Unauthorized
+INFO:     127.0.0.1:61005 - "POST /api/v1/model-providers/3/test HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61141 - "POST /api/v1/auth/login HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61143 - "GET /api/v1/model-providers HTTP/1.1" 401 Unauthorized
+INFO:     127.0.0.1:61145 - "GET /api/v1/projects?status=active&page=1&page_size=50 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61147 - "GET /api/v1/projects?status=archived&page=1&page_size=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61281 - "GET /api/v1/model-providers/platforms HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61280 - "GET /api/v1/settings/default-provider HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61279 - "GET /api/v1/model-providers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61637 - "POST /api/v1/projects HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61642 - "GET /api/v1/projects/3 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61641 - "GET /api/v1/projects/3/overview HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61645 - "GET /api/v1/entity-drafts?project_id=3&status=pending HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61644 - "GET /api/v1/projects/3/overview HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61647 - "POST /api/v1/scripts/generate HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61649 - "GET /api/v1/entity-drafts?project_id=3&status=pending HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61656 - "POST /api/v1/scripts/generate HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61939 - "GET /api/v1/projects/3/scripts HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61941 - "GET /api/v1/scripts/3 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61987 - "GET /api/v1/projects/3/overview HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61989 - "GET /api/v1/scripts/4 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61991 - "GET /api/v1/entity-drafts?project_id=3&status=pending HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62078 - "GET /api/v1/projects/3/overview HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62080 - "GET /api/v1/scripts/3 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62082 - "GET /api/v1/entity-drafts?project_id=3&status=pending HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62112 - "POST /api/v1/scripts/generate HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62367 - "GET /api/v1/projects/3/scripts HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62369 - "GET /api/v1/scripts/5 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62546 - "POST /api/v1/scripts/5/parse HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62549 - "GET /api/v1/assets?project_id=3&type=all HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62550 - "GET /api/v1/entity-drafts?project_id=3&status=pending HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62681 - "POST /api/v1/entity-drafts/confirm-batch?project_id=3 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62685 - "GET /api/v1/entity-drafts?project_id=3&status=pending HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62684 - "GET /api/v1/assets?project_id=3&type=all HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62795 - "GET /api/v1/projects/3/scripts HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62797 - "GET /api/v1/scripts/5 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62799 - "GET /api/v1/projects/3/storyboards HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62801 - "GET /api/v1/clips?project_id=3 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62803 - "GET /api/v1/assets?project_id=3 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62881 - "POST /api/v1/storyboards/generate HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62883 - "GET /api/v1/projects/3/scripts HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62885 - "GET /api/v1/scripts/5 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62887 - "GET /api/v1/projects/3/storyboards HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62889 - "GET /api/v1/storyboards/4 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62891 - "GET /api/v1/clips?project_id=3 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62893 - "GET /api/v1/assets?project_id=3 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62895 - "GET /api/v1/storyboards/4 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63003 - "POST /api/v1/generation/jobs HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63022 - "GET /api/v1/generation/stats?project_id=3 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63020 - "GET /api/v1/generation/jobs?project_id=3&page_size=200 HTTP/1.1" 200 OK
+INFO:     ('127.0.0.1', 63025) - "WebSocket /ws/projects/3?token=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxIiwidHlwZSI6ImFjY2VzcyIsImlhdCI6MTc5NjExNDMzOSwiZXhwIjoxNzk2MTU3NTM5fQ.2RS388GW07rfrqJ7AqvgyHJLxcrgYt23U3WeyGml0rA" [accepted]
+INFO:     connection open
+INFO:     127.0.0.1:63132 - "GET /api/v1/generation/stats?project_id=3 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63131 - "GET /api/v1/generation/jobs?project_id=3&page_size=200 HTTP/1.1" 200 OK
+INFO:     connection closed
+INFO:     127.0.0.1:63186 - "GET /api/v1/canvas/graphs?project_id=3 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63253 - "PATCH /api/v1/canvas/graphs/3 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63255 - "POST /api/v1/canvas/graphs/3/run HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63463 - "GET /api/v1/timelines/3 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63465 - "GET /files/projects/3/generation/2d0831227e5948a1b459ded5b80e6273.png HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63532 - "GET /api/v1/export?project_id=3 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63533 - "GET /api/v1/generation/stats?project_id=3 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63637 - "POST /api/v1/export/mp4 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63640 - "GET /api/v1/export?project_id=3 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63641 - "GET /api/v1/generation/stats?project_id=3 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63667 - "GET /api/v1/export?project_id=3 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63701 - "GET /api/v1/export?project_id=3 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63723 - "GET /api/v1/export?project_id=3 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63848 - "GET /api/v1/usage?project_id=3&group_by=day&days=30 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63850 - "GET /api/v1/usage/logs?project_id=3&page_size=100 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63896 - "GET /api/v1/projects/3 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63898 - "GET /api/v1/projects/3/members HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63982 - "GET /api/v1/settings/default-provider HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63981 - "GET /api/v1/model-providers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63983 - "GET /api/v1/model-providers/platforms HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63984 - "GET /api/v1/settings/default-provider HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63986 - "GET /api/v1/model-providers/platforms HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63985 - "GET /api/v1/model-providers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64013 - "GET /api/v1/model-providers HTTP/1.1" 401 Unauthorized
+INFO:     127.0.0.1:64017 - "GET /api/v1/model-providers/platforms HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64016 - "GET /api/v1/settings/default-provider HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64015 - "GET /api/v1/model-providers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64014 - "GET /api/v1/projects?status=active&page=1&page_size=50 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64018 - "GET /api/v1/projects?status=archived&page=1&page_size=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64102 - "GET /api/v1/projects?status=active&keyword=%E8%87%AA%E5%8A%A8%E5%8C%96%E6%B5%8B%E8%AF%95&page=1&page_size=50 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64104 - "GET /api/v1/projects?status=archived&page=1&page_size=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64126 - "POST /api/v1/projects/3/archive HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64128 - "GET /api/v1/projects?status=active&keyword=%E8%87%AA%E5%8A%A8%E5%8C%96%E6%B5%8B%E8%AF%95&page=1&page_size=50 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64130 - "GET /api/v1/projects?status=archived&page=1&page_size=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64175 - "GET /api/v1/model-providers/platforms HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64172 - "GET /api/v1/projects/trash HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64174 - "GET /api/v1/settings/default-provider HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64173 - "GET /api/v1/model-providers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64227 - "GET /api/v1/model-providers HTTP/1.1" 401 Unauthorized
+INFO:     127.0.0.1:64231 - "GET /api/v1/model-providers/platforms HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64230 - "GET /api/v1/settings/default-provider HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64229 - "GET /api/v1/model-providers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64228 - "GET /api/v1/projects?status=active&page=1&page_size=50 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64233 - "GET /api/v1/projects?status=archived&page=1&page_size=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64235 - "GET /api/v1/projects?status=archived&page=1&page_size=50 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64339 - "DELETE /api/v1/projects/3 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64341 - "GET /api/v1/projects?status=archived&page=1&page_size=50 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64349 - "GET /api/v1/projects/trash HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64352 - "GET /api/v1/model-providers/platforms HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64351 - "GET /api/v1/settings/default-provider HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64350 - "GET /api/v1/model-providers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64738 - "DELETE /api/v1/projects/trash/3 HTTP/1.1" 500 Internal Server Error
+ERROR:    Exception in ASGI application
+Traceback (most recent call last):
+  File "/Users/sz/Documents/AIGC mj/backend/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1967, in _exec_single_context
+    self.dialect.do_execute(
+  File "/Users/sz/Documents/AIGC mj/backend/.venv/lib/python3.12/site-packages/sqlalchemy/engine/default.py", line 941, in do_execute
+    cursor.execute(statement, parameters)
+  File "/Users/sz/Documents/AIGC mj/backend/.venv/lib/python3.12/site-packages/pymysql/cursors.py", line 153, in execute
+    result = self._query(query)
+             ^^^^^^^^^^^^^^^^^^
+  File "/Users/sz/Documents/AIGC mj/backend/.venv/lib/python3.12/site-packages/pymysql/cursors.py", line 322, in _query
+    conn.query(q)
+  File "/Users/sz/Documents/AIGC mj/backend/.venv/lib/python3.12/site-packages/pymysql/connections.py", line 563, in query
+    self._affected_rows = self._read_query_result(unbuffered=unbuffered)
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/sz/Documents/AIGC mj/backend/.venv/lib/python3.12/site-packages/pymysql/connections.py", line 825, in _read_query_result
+    result.read()
+  File "/Users/sz/Documents/AIGC mj/backend/.venv/lib/python3.12/site-packages/pymysql/connections.py", line 1199, in read
+    first_packet = self.connection._read_packet()
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/sz/Documents/AIGC mj/backend/.venv/lib/python3.12/site-packages/pymysql/connections.py", line 775, in _read_packet
+    packet.raise_for_error()
+  File "/Users/sz/Documents/AIGC mj/backend/.venv/lib/python3.12/site-packages/pymysql/protocol.py", line 219, in raise_for_error
+    err.raise_mysql_exception(self._data)
+  File "/Users/sz/Documents/AIGC mj/backend/.venv/lib/python3.12/site-packages/pymysql/err.py", line 150, in raise_mysql_exception
+    raise errorclass(errno, errval)
+pymysql.err.IntegrityError: (1451, 'Cannot delete or update a parent row: a foreign key constraint fails (`aigc_comic_drama`.`project_members`, CONSTRAINT `project_members_ibfk_1` FOREIGN KEY (`project_id`) REFERENCES `projects` (`id`))')
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/Users/sz/Documents/AIGC mj/backend/.venv/lib/python3.12/site-packages/uvicorn/protocols/http/httptools_impl.py", line 409, in run_asgi
+    result = await app(  # type: ignore[func-returns-value]
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/sz/Documents/AIGC mj/backend/.venv/lib/python3.12/site-packages/uvicorn/middleware/proxy_headers.py", line 60, in __call__
+    return await self.app(scope, receive, send)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/sz/Documents/AIGC mj/backend/.venv/lib/python3.12/site-packages/fastapi/applications.py", line 1054, in __call__
+    await super().__call__(scope, receive, send)
+  File "/Users/sz/Documents/AIGC mj/backend/.venv/lib/python3.12/site-packages/starlette/applications.py", line 113, in __call__
+    await self.middleware_stack(scope, receive, send)
+  File "/Users/sz/Documents/AIGC mj/backend/.venv/lib/python3.12/site-packages/starlette/middleware/errors.py", line 187, in __call__
+    raise exc
+  File "/Users/sz/Documents/AIGC mj/backend/.venv/lib/python3.12/site-packages/starlette/middleware/errors.py", line 165, in __call__
+    await self.app(scope, receive, _send)
+  File "/Users/sz/Documents/AIGC mj/backend/.venv/lib/python3.12/site-packages/starlette/middleware/cors.py", line 93, in __call__
+    await self.simple_response(scope, receive, send, request_headers=headers)
+  File "/Users/sz/Documents/AIGC mj/backend/.venv/lib/python3.12/site-packages/starlette/middleware/cors.py", line 144, in simple_response
+    await self.app(scope, receive, send)
+  File "/Users/sz/Documents/AIGC mj/backend/.venv/lib/python3.12/site-packages/starlette/middleware/exceptions.py", line 62, in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+  File "/Users/sz/Documents/AIGC mj/backend/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "/Users/sz/Documents/AIGC mj/backend/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "/Users/sz/Documents/AIGC mj/backend/.venv/lib/python3.12/site-packages/starlette/routing.py", line 715, in __call__
+    await self.middleware_stack(scope, receive, send)
+  File "/Users/sz/Documents/AIGC mj/backend/.venv/lib/python3.12/site-packages/starlette/routing.py", line 735, in app
+    await route.handle(scope, receive, send)
+  File "/Users/sz/Documents/AIGC mj/backend/.venv/lib/python3.12/site-packages/starlette/routing.py", line 288, in handle
+    await self.app(scope, receive, send)
+  File "/Users/sz/Documents/AIGC mj/backend/.venv/lib/python3.12/site-packages/starlette/routing.py", line 76, in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+  File "/Users/sz/Documents/AIGC mj/backend/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "/Users/sz/Documents/AIGC mj/backend/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "/Users/sz/Documents/AIGC mj/backend/.venv/lib/python3.12/site-packages/starlette/routing.py", line 73, in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+  File "/Users/sz/Documents/AIGC mj/backend/.venv/lib/python3.12/site-packages/fastapi/routing.py", line 301, in app
+    raw_response = await run_endpoint_function(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/sz/Documents/AIGC mj/backend/.venv/lib/python3.12/site-packages/fastapi/routing.py", line 214, in run_endpoint_function
+    return await run_in_threadpool(dependant.call, **values)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/sz/Documents/AIGC mj/backend/.venv/lib/python3.12/site-packages/starlette/concurrency.py", line 39, in run_in_threadpool
+    return await anyio.to_thread.run_sync(func, *args)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/sz/Documents/AIGC mj/backend/.venv/lib/python3.12/site-packages/anyio/to_thread.py", line 65, in run_sync
+    return await get_async_backend().run_sync_in_worker_thread(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/sz/Documents/AIGC mj/backend/.venv/lib/python3.12/site-packages/anyio/_backends/_asyncio.py", line 2779, in run_sync_in_worker_thread
+    return await future
+           ^^^^^^^^^^^^
+  File "/Users/sz/Documents/AIGC mj/backend/.venv/lib/python3.12/site-packages/anyio/_backends/_asyncio.py", line 1124, in run
+    result = context.run(func, *args)
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/sz/Documents/AIGC mj/backend/app/routers/projects.py", line 115, in purge_project
+    db.commit()
+  File "/Users/sz/Documents/AIGC mj/backend/.venv/lib/python3.12/site-packages/sqlalchemy/orm/session.py", line 2028, in commit
+    trans.commit(_to_root=True)
+  File "<string>", line 2, in commit
+  File "/Users/sz/Documents/AIGC mj/backend/.venv/lib/python3.12/site-packages/sqlalchemy/orm/state_changes.py", line 139, in _go
+    ret_value = fn(self, *arg, **kw)
+                ^^^^^^^^^^^^^^^^^^^^
+  File "/Users/sz/Documents/AIGC mj/backend/.venv/lib/python3.12/site-packages/sqlalchemy/orm/session.py", line 1313, in commit
+    self._prepare_impl()
+  File "<string>", line 2, in _prepare_impl
+  File "/Users/sz/Documents/AIGC mj/backend/.venv/lib/python3.12/site-packages/sqlalchemy/orm/state_changes.py", line 139, in _go
+    ret_value = fn(self, *arg, **kw)
+                ^^^^^^^^^^^^^^^^^^^^
+  File "/Users/sz/Documents/AIGC mj/backend/.venv/lib/python3.12/site-packages/sqlalchemy/orm/session.py", line 1288, in _prepare_impl
+    self.session.flush()
+  File "/Users/sz/Documents/AIGC mj/backend/.venv/lib/python3.12/site-packages/sqlalchemy/orm/session.py", line 4352, in flush
+    self._flush(objects)
+  File "/Users/sz/Documents/AIGC mj/backend/.venv/lib/python3.12/site-packages/sqlalchemy/orm/session.py", line 4487, in _flush
+    with util.safe_reraise():
+         ^^^^^^^^^^^^^^^^^^^
+  File "/Users/sz/Documents/AIGC mj/backend/.venv/lib/python3.12/site-packages/sqlalchemy/util/langhelpers.py", line 146, in __exit__
+    raise exc_value.with_traceback(exc_tb)
+  File "/Users/sz/Documents/AIGC mj/backend/.venv/lib/python3.12/site-packages/sqlalchemy/orm/session.py", line 4448, in _flush
+    flush_context.execute()
+  File "/Users/sz/Documents/AIGC mj/backend/.venv/lib/python3.12/site-packages/sqlalchemy/orm/unitofwork.py", line 466, in execute
+    rec.execute(self)
+  File "/Users/sz/Documents/AIGC mj/backend/.venv/lib/python3.12/site-packages/sqlalchemy/orm/unitofwork.py", line 679, in execute
+    util.preloaded.orm_persistence.delete_obj(
+  File "/Users/sz/Documents/AIGC mj/backend/.venv/lib/python3.12/site-packages/sqlalchemy/orm/persistence.py", line 193, in delete_obj
+    _emit_delete_statements(
+  File "/Users/sz/Documents/AIGC mj/backend/.venv/lib/python3.12/site-packages/sqlalchemy/orm/persistence.py", line 1465, in _emit_delete_statements
+    c = connection.execute(
+        ^^^^^^^^^^^^^^^^^^^
+  File "/Users/sz/Documents/AIGC mj/backend/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1418, in execute
+    return meth(
+           ^^^^^
+  File "/Users/sz/Documents/AIGC mj/backend/.venv/lib/python3.12/site-packages/sqlalchemy/sql/elements.py", line 515, in _execute_on_connection
+    return connection._execute_clauseelement(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/sz/Documents/AIGC mj/backend/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1640, in _execute_clauseelement
+    ret = self._execute_context(
+          ^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/sz/Documents/AIGC mj/backend/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1846, in _execute_context
+    return self._exec_single_context(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/sz/Documents/AIGC mj/backend/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1986, in _exec_single_context
+    self._handle_dbapi_exception(
+  File "/Users/sz/Documents/AIGC mj/backend/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 2355, in _handle_dbapi_exception
+    raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
+  File "/Users/sz/Documents/AIGC mj/backend/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1967, in _exec_single_context
+    self.dialect.do_execute(
+  File "/Users/sz/Documents/AIGC mj/backend/.venv/lib/python3.12/site-packages/sqlalchemy/engine/default.py", line 941, in do_execute
+    cursor.execute(statement, parameters)
+  File "/Users/sz/Documents/AIGC mj/backend/.venv/lib/python3.12/site-packages/pymysql/cursors.py", line 153, in execute
+    result = self._query(query)
+             ^^^^^^^^^^^^^^^^^^
+  File "/Users/sz/Documents/AIGC mj/backend/.venv/lib/python3.12/site-packages/pymysql/cursors.py", line 322, in _query
+    conn.query(q)
+  File "/Users/sz/Documents/AIGC mj/backend/.venv/lib/python3.12/site-packages/pymysql/connections.py", line 563, in query
+    self._affected_rows = self._read_query_result(unbuffered=unbuffered)
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/sz/Documents/AIGC mj/backend/.venv/lib/python3.12/site-packages/pymysql/connections.py", line 825, in _read_query_result
+    result.read()
+  File "/Users/sz/Documents/AIGC mj/backend/.venv/lib/python3.12/site-packages/pymysql/connections.py", line 1199, in read
+    first_packet = self.connection._read_packet()
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/sz/Documents/AIGC mj/backend/.venv/lib/python3.12/site-packages/pymysql/connections.py", line 775, in _read_packet
+    packet.raise_for_error()
+  File "/Users/sz/Documents/AIGC mj/backend/.venv/lib/python3.12/site-packages/pymysql/protocol.py", line 219, in raise_for_error
+    err.raise_mysql_exception(self._data)
+  File "/Users/sz/Documents/AIGC mj/backend/.venv/lib/python3.12/site-packages/pymysql/err.py", line 150, in raise_mysql_exception
+    raise errorclass(errno, errval)
+sqlalchemy.exc.IntegrityError: (pymysql.err.IntegrityError) (1451, 'Cannot delete or update a parent row: a foreign key constraint fails (`aigc_comic_drama`.`project_members`, CONSTRAINT `project_members_ibfk_1` FOREIGN KEY (`project_id`) REFERENCES `projects` (`id`))')
+[SQL: DELETE FROM projects WHERE projects.id = %(id)s]
+[parameters: {'id': 3}]
+(Background on this error at: https://sqlalche.me/e/20/gkpj)
+INFO:     127.0.0.1:64855 - "GET /api/v1/projects/trash?page=1&page_size=50 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64872 - "GET /api/v1/model-providers/platforms HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64869 - "GET /api/v1/projects/trash HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64871 - "GET /api/v1/settings/default-provider HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64870 - "GET /api/v1/model-providers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64913 - "GET /api/v1/projects/trash?page=1&page_size=50 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64998 - "DELETE /api/v1/projects/trash/3 HTTP/1.1" 500 Internal Server Error
+ERROR:    Exception in ASGI application
+Traceback (most recent call last):
+  File "/Users/sz/Documents/AIGC mj/backend/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1967, in _exec_single_context
+    self.dialect.do_execute(
+  File "/Users/sz/Documents/AIGC mj/backend/.venv/lib/python3.12/site-packages/sqlalchemy/engine/default.py", line 941, in do_execute
+    cursor.execute(statement, parameters)
+  File "/Users/sz/Documents/AIGC mj/backend/.venv/lib/python3.12/site-packages/pymysql/cursors.py", line 153, in execute
+    result = self._query(query)
+             ^^^^^^^^^^^^^^^^^^
+  File "/Users/sz/Documents/AIGC mj/backend/.venv/lib/python3.12/site-packages/pymysql/cursors.py", line 322, in _query
+    conn.query(q)
+  File "/Users/sz/Documents/AIGC mj/backend/.venv/lib/python3.12/site-packages/pymysql/connections.py", line 563, in query
+    self._affected_rows = self._read_query_result(unbuffered=unbuffered)
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/sz/Documents/AIGC mj/backend/.venv/lib/python3.12/site-packages/pymysql/connections.py", line 825, in _read_query_result
+    result.read()
+  File "/Users/sz/Documents/AIGC mj/backend/.venv/lib/python3.12/site-packages/pymysql/connections.py", line 1199, in read
+    first_packet = self.connection._read_packet()
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/sz/Documents/AIGC mj/backend/.venv/lib/python3.12/site-packages/pymysql/connections.py", line 775, in _read_packet
+    packet.raise_for_error()
+  File "/Users/sz/Documents/AIGC mj/backend/.venv/lib/python3.12/site-packages/pymysql/protocol.py", line 219, in raise_for_error
+    err.raise_mysql_exception(self._data)
+  File "/Users/sz/Documents/AIGC mj/backend/.venv/lib/python3.12/site-packages/pymysql/err.py", line 150, in raise_mysql_exception
+    raise errorclass(errno, errval)
+pymysql.err.IntegrityError: (1451, 'Cannot delete or update a parent row: a foreign key constraint fails (`aigc_comic_drama`.`project_members`, CONSTRAINT `project_members_ibfk_1` FOREIGN KEY (`project_id`) REFERENCES `projects` (`id`))')
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/Users/sz/Documents/AIGC mj/backend/.venv/lib/python3.12/site-packages/uvicorn/protocols/http/httptools_impl.py", line 409, in run_asgi
+    result = await app(  # type: ignore[func-returns-value]
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/sz/Documents/AIGC mj/backend/.venv/lib/python3.12/site-packages/uvicorn/middleware/proxy_headers.py", line 60, in __call__
+    return await self.app(scope, receive, send)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/sz/Documents/AIGC mj/backend/.venv/lib/python3.12/site-packages/fastapi/applications.py", line 1054, in __call__
+    await super().__call__(scope, receive, send)
+  File "/Users/sz/Documents/AIGC mj/backend/.venv/lib/python3.12/site-packages/starlette/applications.py", line 113, in __call__
+    await self.middleware_stack(scope, receive, send)
+  File "/Users/sz/Documents/AIGC mj/backend/.venv/lib/python3.12/site-packages/starlette/middleware/errors.py", line 187, in __call__
+    raise exc
+  File "/Users/sz/Documents/AIGC mj/backend/.venv/lib/python3.12/site-packages/starlette/middleware/errors.py", line 165, in __call__
+    await self.app(scope, receive, _send)
+  File "/Users/sz/Documents/AIGC mj/backend/.venv/lib/python3.12/site-packages/starlette/middleware/cors.py", line 93, in __call__
+    await self.simple_response(scope, receive, send, request_headers=headers)
+  File "/Users/sz/Documents/AIGC mj/backend/.venv/lib/python3.12/site-packages/starlette/middleware/cors.py", line 144, in simple_response
+    await self.app(scope, receive, send)
+  File "/Users/sz/Documents/AIGC mj/backend/.venv/lib/python3.12/site-packages/starlette/middleware/exceptions.py", line 62, in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+  File "/Users/sz/Documents/AIGC mj/backend/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "/Users/sz/Documents/AIGC mj/backend/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "/Users/sz/Documents/AIGC mj/backend/.venv/lib/python3.12/site-packages/starlette/routing.py", line 715, in __call__
+    await self.middleware_stack(scope, receive, send)
+  File "/Users/sz/Documents/AIGC mj/backend/.venv/lib/python3.12/site-packages/starlette/routing.py", line 735, in app
+    await route.handle(scope, receive, send)
+  File "/Users/sz/Documents/AIGC mj/backend/.venv/lib/python3.12/site-packages/starlette/routing.py", line 288, in handle
+    await self.app(scope, receive, send)
+  File "/Users/sz/Documents/AIGC mj/backend/.venv/lib/python3.12/site-packages/starlette/routing.py", line 76, in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+  File "/Users/sz/Documents/AIGC mj/backend/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "/Users/sz/Documents/AIGC mj/backend/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "/Users/sz/Documents/AIGC mj/backend/.venv/lib/python3.12/site-packages/starlette/routing.py", line 73, in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+  File "/Users/sz/Documents/AIGC mj/backend/.venv/lib/python3.12/site-packages/fastapi/routing.py", line 301, in app
+    raw_response = await run_endpoint_function(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/sz/Documents/AIGC mj/backend/.venv/lib/python3.12/site-packages/fastapi/routing.py", line 214, in run_endpoint_function
+    return await run_in_threadpool(dependant.call, **values)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/sz/Documents/AIGC mj/backend/.venv/lib/python3.12/site-packages/starlette/concurrency.py", line 39, in run_in_threadpool
+    return await anyio.to_thread.run_sync(func, *args)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/sz/Documents/AIGC mj/backend/.venv/lib/python3.12/site-packages/anyio/to_thread.py", line 65, in run_sync
+    return await get_async_backend().run_sync_in_worker_thread(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/sz/Documents/AIGC mj/backend/.venv/lib/python3.12/site-packages/anyio/_backends/_asyncio.py", line 2779, in run_sync_in_worker_thread
+    return await future
+           ^^^^^^^^^^^^
+  File "/Users/sz/Documents/AIGC mj/backend/.venv/lib/python3.12/site-packages/anyio/_backends/_asyncio.py", line 1124, in run
+    result = context.run(func, *args)
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/sz/Documents/AIGC mj/backend/app/routers/projects.py", line 115, in purge_project
+    db.commit()
+  File "/Users/sz/Documents/AIGC mj/backend/.venv/lib/python3.12/site-packages/sqlalchemy/orm/session.py", line 2028, in commit
+    trans.commit(_to_root=True)
+  File "<string>", line 2, in commit
+  File "/Users/sz/Documents/AIGC mj/backend/.venv/lib/python3.12/site-packages/sqlalchemy/orm/state_changes.py", line 139, in _go
+    ret_value = fn(self, *arg, **kw)
+                ^^^^^^^^^^^^^^^^^^^^
+  File "/Users/sz/Documents/AIGC mj/backend/.venv/lib/python3.12/site-packages/sqlalchemy/orm/session.py", line 1313, in commit
+    self._prepare_impl()
+  File "<string>", line 2, in _prepare_impl
+  File "/Users/sz/Documents/AIGC mj/backend/.venv/lib/python3.12/site-packages/sqlalchemy/orm/state_changes.py", line 139, in _go
+    ret_value = fn(self, *arg, **kw)
+                ^^^^^^^^^^^^^^^^^^^^
+  File "/Users/sz/Documents/AIGC mj/backend/.venv/lib/python3.12/site-packages/sqlalchemy/orm/session.py", line 1288, in _prepare_impl
+    self.session.flush()
+  File "/Users/sz/Documents/AIGC mj/backend/.venv/lib/python3.12/site-packages/sqlalchemy/orm/session.py", line 4352, in flush
+    self._flush(objects)
+  File "/Users/sz/Documents/AIGC mj/backend/.venv/lib/python3.12/site-packages/sqlalchemy/orm/session.py", line 4487, in _flush
+    with util.safe_reraise():
+         ^^^^^^^^^^^^^^^^^^^
+  File "/Users/sz/Documents/AIGC mj/backend/.venv/lib/python3.12/site-packages/sqlalchemy/util/langhelpers.py", line 146, in __exit__
+    raise exc_value.with_traceback(exc_tb)
+  File "/Users/sz/Documents/AIGC mj/backend/.venv/lib/python3.12/site-packages/sqlalchemy/orm/session.py", line 4448, in _flush
+    flush_context.execute()
+  File "/Users/sz/Documents/AIGC mj/backend/.venv/lib/python3.12/site-packages/sqlalchemy/orm/unitofwork.py", line 466, in execute
+    rec.execute(self)
+  File "/Users/sz/Documents/AIGC mj/backend/.venv/lib/python3.12/site-packages/sqlalchemy/orm/unitofwork.py", line 679, in execute
+    util.preloaded.orm_persistence.delete_obj(
+  File "/Users/sz/Documents/AIGC mj/backend/.venv/lib/python3.12/site-packages/sqlalchemy/orm/persistence.py", line 193, in delete_obj
+    _emit_delete_statements(
+  File "/Users/sz/Documents/AIGC mj/backend/.venv/lib/python3.12/site-packages/sqlalchemy/orm/persistence.py", line 1465, in _emit_delete_statements
+    c = connection.execute(
+        ^^^^^^^^^^^^^^^^^^^
+  File "/Users/sz/Documents/AIGC mj/backend/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1418, in execute
+    return meth(
+           ^^^^^
+  File "/Users/sz/Documents/AIGC mj/backend/.venv/lib/python3.12/site-packages/sqlalchemy/sql/elements.py", line 515, in _execute_on_connection
+    return connection._execute_clauseelement(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/sz/Documents/AIGC mj/backend/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1640, in _execute_clauseelement
+    ret = self._execute_context(
+          ^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/sz/Documents/AIGC mj/backend/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1846, in _execute_context
+    return self._exec_single_context(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/sz/Documents/AIGC mj/backend/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1986, in _exec_single_context
+    self._handle_dbapi_exception(
+  File "/Users/sz/Documents/AIGC mj/backend/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 2355, in _handle_dbapi_exception
+    raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
+  File "/Users/sz/Documents/AIGC mj/backend/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py", line 1967, in _exec_single_context
+    self.dialect.do_execute(
+  File "/Users/sz/Documents/AIGC mj/backend/.venv/lib/python3.12/site-packages/sqlalchemy/engine/default.py", line 941, in do_execute
+    cursor.execute(statement, parameters)
+  File "/Users/sz/Documents/AIGC mj/backend/.venv/lib/python3.12/site-packages/pymysql/cursors.py", line 153, in execute
+    result = self._query(query)
+             ^^^^^^^^^^^^^^^^^^
+  File "/Users/sz/Documents/AIGC mj/backend/.venv/lib/python3.12/site-packages/pymysql/cursors.py", line 322, in _query
+    conn.query(q)
+  File "/Users/sz/Documents/AIGC mj/backend/.venv/lib/python3.12/site-packages/pymysql/connections.py", line 563, in query
+    self._affected_rows = self._read_query_result(unbuffered=unbuffered)
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/sz/Documents/AIGC mj/backend/.venv/lib/python3.12/site-packages/pymysql/connections.py", line 825, in _read_query_result
+    result.read()
+  File "/Users/sz/Documents/AIGC mj/backend/.venv/lib/python3.12/site-packages/pymysql/connections.py", line 1199, in read
+    first_packet = self.connection._read_packet()
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/sz/Documents/AIGC mj/backend/.venv/lib/python3.12/site-packages/pymysql/connections.py", line 775, in _read_packet
+    packet.raise_for_error()
+  File "/Users/sz/Documents/AIGC mj/backend/.venv/lib/python3.12/site-packages/pymysql/protocol.py", line 219, in raise_for_error
+    err.raise_mysql_exception(self._data)
+  File "/Users/sz/Documents/AIGC mj/backend/.venv/lib/python3.12/site-packages/pymysql/err.py", line 150, in raise_mysql_exception
+    raise errorclass(errno, errval)
+sqlalchemy.exc.IntegrityError: (pymysql.err.IntegrityError) (1451, 'Cannot delete or update a parent row: a foreign key constraint fails (`aigc_comic_drama`.`project_members`, CONSTRAINT `project_members_ibfk_1` FOREIGN KEY (`project_id`) REFERENCES `projects` (`id`))')
+[SQL: DELETE FROM projects WHERE projects.id = %(id)s]
+[parameters: {'id': 3}]
+(Background on this error at: https://sqlalche.me/e/20/gkpj)
+INFO:     127.0.0.1:65067 - "POST /api/v1/projects/trash/3/restore HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51932 - "GET /api/v1/health HTTP/1.1" 200 OK
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [66689]
