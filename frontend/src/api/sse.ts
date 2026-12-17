@@ -18,7 +18,14 @@ export async function streamScriptGenerate(payload: any, handlers: SSEHandlers):
   })
   if (!resp.ok || !resp.body) {
     const text = await resp.text()
-    throw new Error(text || `HTTP ${resp.status}`)
+    let message = text
+    try {
+      const payload = JSON.parse(text)
+      message = payload.message || payload.detail?.message || text
+    } catch {
+      // Keep the response body when the server returns plain text.
+    }
+    throw new Error(message || `HTTP ${resp.status}`)
   }
   const reader = resp.body.getReader()
   const decoder = new TextDecoder('utf-8')

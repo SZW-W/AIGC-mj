@@ -23,9 +23,10 @@ from ..security import decrypt_secret
 from ..utils import money
 
 DEFAULT_MODELS: dict[str, dict[str, str]] = {
-    "agnes": {"text": "agnes-3.0-flash", "image": "agnes-image-1", "video": "agnes-video-1", "tts": ""},
+    "deepseek": {"text": "deepseek-chat", "image": "", "video": "", "tts": ""},
+    "agnes": {"text": "agnes-3.0-flash", "image": "agnes-image-2.5-flash", "video": "agnes-video-2.5-flash", "tts": ""},
     "minimax": {"text": "MiniMax-M3.1-Flash", "image": "MiniMax-H3-Image", "video": "MiniMax-H3", "tts": ""},
-    "bailian": {"text": "qwen-plus", "image": "wanx2.1-t2i-turbo", "video": "wan2.1-t2v-turbo", "tts": "cosyvoice-v2"},
+    "bailian": {"text": "qwen-plus", "image": "wanx2.1-t2i-turbo", "video": "wan2.6-t2v", "tts": "cosyvoice-v2"},
 }
 
 DEFAULT_COST_HINT = {
@@ -50,6 +51,15 @@ class ResolvedProvider:
     api_key: str
 
 
+def provider_priority(provider: ModelProvider, default_id: int | None = None) -> tuple[int, int]:
+    """Return precedence key: project > user > global, default provider breaks ties."""
+    scope_rank = {"project": 0, "user": 1, "global": 2}
+    return (
+        scope_rank.get(provider.scope, 3),
+        0 if default_id is not None and provider.id == int(default_id) else 1,
+    )
+
+
 def get_app_setting(db: Session, key: str, default=None):
     row = db.query(AppSetting).filter(AppSetting.key == key).first()
     return row.value if row else default
@@ -60,7 +70,13 @@ def set_app_setting(db: Session, key: str, value: dict) -> None:
     if row:
         row.value = value
     else:
-        db.add(AppSetting(key=key, value=value))
+        values = {"key": key, "value": value}
+        # SQLite does not treat a BIGINT primary key as an implicit rowid;
+        # provide an id for local/test databases while leaving production DBs
+        # to their normal auto-increment behavior.
+        if db.get_bind().dialect.name == "sqlite":
+            values["id"] = (db.query(AppSetting.id).order_by(AppSetting.id.desc()).first() or (0,))[0] + 1
+        db.add(AppSetting(**values))
     db.commit()
 
 
@@ -101,10 +117,10 @@ def list_candidate_providers(
         .filter(ModelProvider.scope == "global", ModelProvider.enabled.is_(True))
         .all()
     )
-    # 系统默认平台优先
+    # 优先级严格按项目 > 用户 > 全局；系统默认只在同一作用域中用于择优。
     default_id = (get_app_setting(db, "default_provider", {}) or {}).get("provider_id")
     if default_id:
-        candidates.sort(key=lambda p: 0 if p.id == int(default_id) else 1)
+        candidates.sort(key=lambda p: provider_priority(p, int(default_id)))
     return candidates
 
 
@@ -116,18 +132,51 @@ def resolve_provider(
     provider_id: int | None = None,
 ) -> ResolvedProvider:
     candidates = list_candidate_providers(db, project_id, user_id)
+    selected_model = None
     if provider_id:
         chosen = next((p for p in candidates if p.id == provider_id), None)
         if chosen is None:
             chosen = db.get(ModelProvider, provider_id)
         if chosen is None:
             raise GatewayError("指定的模型供应商不存在", 400)
+        if not _provider_supports(db, chosen, capability):
+            raise GatewayError(f"指定的模型供应商不支持 {capability} 能力", 400)
         candidates = [chosen] + [p for p in candidates if p.id != chosen.id]
+    candidates = [p for p in candidates if _provider_supports(db, p, capability)]
     if not candidates:
-        raise GatewayError("未配置可用的模型供应商", 400)
+        raise GatewayError(f"未配置支持 {capability} 能力的模型供应商", 400)
+    if not provider_id and user_id:
+        selection = get_app_setting(db, f"model_selections:{user_id}", {}) or {}
+        selection = selection.get(capability) or {}
+        selected_provider_id = selection.get("provider_id")
+        selected_provider = next((p for p in candidates if p.id == selected_provider_id), None)
+        if selected_provider:
+            # An applicable project provider remains an explicit project-level
+            # override. Otherwise the user's per-capability choice takes priority
+            # over automatic user/global provider ordering.
+            has_project_override = any(p.scope == "project" for p in candidates)
+            if not has_project_override or selected_provider.scope == "project":
+                candidates.remove(selected_provider)
+                candidates.insert(0, selected_provider)
+                selected_model = selection.get("model_name")
     provider = candidates[0]
     api_key = decrypt_secret(provider.api_key_encrypted)
-    return ResolvedProvider(provider=provider, model_name=_resolve_model_name(db, provider, capability), api_key=api_key)
+    return ResolvedProvider(
+        provider=provider,
+        model_name=selected_model or _resolve_model_name(db, provider, capability),
+        api_key=api_key,
+    )
+
+
+def _provider_supports(db: Session, provider: ModelProvider, capability: str) -> bool:
+    declared = provider.capabilities or []
+    if declared:
+        return capability in declared
+    # Legacy/custom rows may only declare capability through model_configs.
+    return db.query(ModelConfig.id).filter(
+        ModelConfig.provider_id == provider.id,
+        ModelConfig.capability == capability,
+    ).first() is not None
 
 
 def _headers(provider: ModelProvider, api_key: str) -> dict:
@@ -247,8 +296,12 @@ async def generate_image(resolved: ResolvedProvider, prompt: str, size: str = "1
     if not resolved.api_key:
         raise GatewayError("该模型供应商未配置 API Key", 400)
 
-    # DashScope（阿里百炼）走原生异步接口，size 用 * 分隔
+    # Qwen Image is a multimodal-generation model; sending it to the legacy
+    # Wanx text2image endpoint causes DashScope's InvalidParameter/url error.
     if (provider.platform or "").lower() == "bailian":
+        model = (resolved.model_name or "").lower()
+        if model.startswith("qwen-image"):
+            return await _generate_image_qwen(resolved, prompt, size)
         return await _generate_image_dashscope(resolved, prompt, size)
 
     url = _endpoint(provider, "/images/generations")
@@ -298,6 +351,8 @@ async def _generate_image_dashscope(resolved: ResolvedProvider, prompt: str, siz
         for _ in range(60):
             await asyncio.sleep(poll_interval)
             tr = await client.get(f"{DASHSCOPE_BASE}/tasks/{task_id}", headers={"Authorization": f"Bearer {resolved.api_key}"})
+            if tr.status_code >= 400:
+                raise GatewayError(f"图像任务查询失败({tr.status_code}): {tr.text[:300]}")
             td = tr.json().get("output") or {}
             status = td.get("task_status")
             if status == "SUCCEEDED":
@@ -311,12 +366,62 @@ async def _generate_image_dashscope(resolved: ResolvedProvider, prompt: str, siz
         raise GatewayError("图像任务轮询超时")
 
 
+async def _generate_image_qwen(resolved: ResolvedProvider, prompt: str, size: str) -> str:
+    """Qwen-Image synchronous multimodal-generation API (not Wanx text2image)."""
+    if not resolved.api_key:
+        raise GatewayError("该模型供应商未配置 API Key", 400)
+    url = f"{DASHSCOPE_BASE}/services/aigc/multimodal-generation/generation"
+    headers = {
+        "Authorization": f"Bearer {resolved.api_key}",
+        "Content-Type": "application/json",
+    }
+    payload = {
+        "model": resolved.model_name,
+        "input": {"messages": [{"role": "user", "content": [{"text": prompt}]}]},
+        "parameters": {"size": size.replace("x", "*"), "n": 1},
+    }
+    timeout = httpx.Timeout(min(resolved.provider.timeout_sec or 180, 240), connect=15)
+    async with httpx.AsyncClient(timeout=timeout) as client:
+        try:
+            response = await client.post(url, headers=headers, json=payload)
+        except httpx.HTTPError as exc:
+            raise GatewayError(f"Qwen 图像生成请求失败：{exc}") from exc
+    if response.status_code >= 400:
+        raise GatewayError(f"Qwen 图像生成失败({response.status_code}): {response.text[:500]}")
+    try:
+        data = response.json()
+    except ValueError as exc:
+        raise GatewayError("Qwen 图像生成返回了无法解析的响应") from exc
+
+    output = data.get("output") or {}
+    for choice in output.get("choices") or []:
+        message = choice.get("message") or {}
+        for item in message.get("content") or []:
+            image_url = item.get("image") or item.get("url")
+            if image_url:
+                return image_url
+    for item in output.get("results") or data.get("data") or []:
+        image_url = item.get("url") or item.get("image")
+        if image_url:
+            return image_url
+    raise GatewayError(f"Qwen 图像生成返回中没有图片地址: {str(output)[:300]}")
+
+
 async def generate_asset_reference(resolved: ResolvedProvider, prompt: str, size: str = "720x1280") -> str:
     """资产参考图：默认 720x1280（wanx 宽高限制 512-1440 内）。"""
     return await generate_image(resolved, prompt, size)
 
 
-def _cost_hint(provider: ModelProvider, capability: str) -> dict:
+def _cost_hint(provider: ModelProvider, capability: str, db: Session | None = None, model_name: str | None = None) -> dict:
+    if db and model_name:
+        config = db.query(ModelConfig).filter(
+            ModelConfig.provider_id == provider.id,
+            ModelConfig.capability == capability,
+            ModelConfig.model_name == model_name,
+        ).order_by(ModelConfig.priority.desc(), ModelConfig.id.asc()).first()
+        model_hint = ((config.default_params or {}).get("cost_hint") or {}) if config else {}
+        if model_hint:
+            return model_hint
     hint = (provider.cost_hint or {}).get(capability)
     if hint:
         return hint
@@ -346,13 +451,20 @@ def record_usage(
 ) -> UsageLog:
     if estimated_cost is None:
         if capability == "text":
-            estimated_cost = estimate_text_cost(provider, token_in, token_out)
+            hint = _cost_hint(provider, "text", db, model_name)
+            estimated_cost = money(
+                token_in / 1000 * float(hint.get("input_per_1k", 0))
+                + token_out / 1000 * float(hint.get("output_per_1k", 0))
+            )
         elif capability == "image":
-            hint = _cost_hint(provider, "image")
+            hint = _cost_hint(provider, "image", db, model_name)
             estimated_cost = money(float(hint.get("per_image", 0)))
         elif capability == "video":
-            hint = _cost_hint(provider, "video")
+            hint = _cost_hint(provider, "video", db, model_name)
             estimated_cost = money(generated_sec * float(hint.get("per_sec", 0)))
+        elif capability == "tts":
+            hint = _cost_hint(provider, "tts", db, model_name)
+            estimated_cost = money(token_in / 1000 * float(hint.get("per_1k_chars", 0)))
         else:
             estimated_cost = 0.0
     log = UsageLog(

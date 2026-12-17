@@ -2,7 +2,7 @@
 import { onMounted, ref, computed, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { projectApi } from '@/api'
+import { projectApi, providerApi } from '@/api'
 import {
   Plus, FolderOpened, Film, Collection, MagicStick,
   Operation, ArrowRight, VideoPlay, Reading, Cpu, EditPen
@@ -15,6 +15,7 @@ const loading = ref(false)
 const projects = ref<any[]>([])
 const archivedCount = ref(0)
 const providers = ref<any[]>([])
+const deletingProjectIds = ref<number[]>([])
 const status = ref<'active' | 'archived'>('active')
 const keyword = ref((route.query.keyword as string) || '')
 
@@ -51,8 +52,8 @@ async function load() {
 
 async function loadProviders() {
   try {
-    const res = await fetch('/api/v1/model-providers')
-    if (res.ok) providers.value = await res.json()
+    const { data } = await providerApi.list()
+    providers.value = data
   } catch {}
 }
 
@@ -69,10 +70,36 @@ async function archive(p: any) {
   load()
 }
 async function remove(p: any) {
-  await ElMessageBox.confirm('删除后进入回收站，保留 30 天，可恢复。', '删除项目', { type: 'warning' })
-  await projectApi.remove(p.id)
-  ElMessage.success('已移入回收站')
-  load()
+  if (deletingProjectIds.value.includes(p.id)) return
+  try {
+    await ElMessageBox.confirm(
+      `确定删除项目“${p.name}”吗？删除后将移入回收站，30 天内可恢复；从回收站彻底删除后，项目及其剧本、分镜和资产将无法恢复。`,
+      '删除项目',
+      {
+        type: 'warning',
+        confirmButtonText: '移入回收站',
+        cancelButtonText: '取消',
+        distinguishCancelAndClose: true,
+      },
+    )
+  } catch {
+    return
+  }
+
+  deletingProjectIds.value = [...deletingProjectIds.value, p.id]
+  try {
+    await projectApi.remove(p.id)
+    projects.value = projects.value.filter((item) => item.id !== p.id)
+    if (status.value === 'archived') {
+      archivedCount.value = Math.max(0, archivedCount.value - 1)
+    }
+    ElMessage.success(`项目“${p.name}”已移入回收站`)
+  } catch (error: any) {
+    const message = error?.response?.data?.detail?.message || error?.response?.data?.message
+    ElMessage.error(message || `项目“${p.name}”删除失败，项目仍保留在列表中`)
+  } finally {
+    deletingProjectIds.value = deletingProjectIds.value.filter((id) => id !== p.id)
+  }
 }
 
 // 根据 mode 生成封面渐变
@@ -270,11 +297,14 @@ function formatTime(s: string) {
             </div>
 
             <div class="actions" @click.stop>
+              <el-button size="small" type="danger" plain
+                :loading="deletingProjectIds.includes(p.id)" @click="remove(p)">
+                删除
+              </el-button>
               <el-button size="small" type="primary" @click="open(p)">
                 <el-icon><ArrowRight /></el-icon>继续创作
               </el-button>
               <el-button size="small" link @click="archive(p)">归档</el-button>
-              <el-button size="small" link type="danger" @click="remove(p)">删除</el-button>
             </div>
           </div>
 
@@ -583,7 +613,7 @@ function formatTime(s: string) {
   border-top: 1px dashed rgba(61,214,198,0.18);
   margin: 8px 16px 14px;
   padding-top: 12px;
-  display: flex; gap: 6px; align-items: center;
+  display: flex; gap: 6px; align-items: center; flex-wrap: wrap;
 }
 
 /* 新建卡片 */

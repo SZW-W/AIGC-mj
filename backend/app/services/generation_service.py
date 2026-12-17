@@ -16,6 +16,7 @@ from ..config import settings
 from ..models import (
     Asset,
     Clip,
+    Episode,
     GenerationJob,
     Project,
     Shot,
@@ -53,7 +54,7 @@ def _wrap(text: str, limit: int = 16) -> list[str]:
     return [text[i : i + limit] for i in range(0, len(text), limit)][:6] or [""]
 
 
-def _placeholder_image(project: Project, shot: Shot, prompt: str) -> bytes:
+def _placeholder_image(project: Project, shot: Shot, prompt: str, episode_no: int | None = None) -> bytes:
     width, height = (1080, 1920) if (project.aspect_ratio or "9:16") == "9:16" else (1920, 1080)
     base = Image.new("RGB", (width, height), (18, 22, 38))
     draw = ImageDraw.Draw(base)
@@ -72,7 +73,8 @@ def _placeholder_image(project: Project, shot: Shot, prompt: str) -> bytes:
     title_font = _font(64)
     body_font = _font(40)
     small_font = _font(32)
-    draw.text((80, 110), f"EP{shot.episode_id} · SHOT {shot.shot_no:02d}", font=title_font, fill=(255, 255, 255))
+    episode_label = f"EP{episode_no}" if episode_no is not None else "EP?"
+    draw.text((80, 110), f"{episode_label} · SHOT {shot.shot_no:02d}", font=title_font, fill=(255, 255, 255))
     draw.text((80, 210), f"{shot.shot_size} / {shot.camera_move}", font=body_font, fill=accent)
     y = 320
     for line in _wrap(shot.action, 18):
@@ -105,6 +107,14 @@ def _aspect_size(project: Project) -> str:
 async def _generate_media(db: Session, project: Project, shot: Shot, job: GenerationJob, resolved) -> tuple[str, bool]:
     """返回 (媒体地址, 是否真实调用模型)。"""
     prompt = shot.prompt or shot.action or "漫剧镜头"
+    episode = db.get(Episode, shot.episode_id) if db and shot.episode_id else None
+    episode_no = episode.episode_no if episode else None
+    if (job.params or {}).get("demo_mode") == "local":
+        _append_log(job, "已选择免费本地演示模式：跳过所有外部图像模型调用")
+        _, rel = storage.save_bytes(
+            project.id, "generation", _placeholder_image(project, shot, prompt, episode_no), "png"
+        )
+        return rel, False
     if resolved and resolved.api_key and "image" in (resolved.provider.capabilities or []):
         try:
             url = await gateway.generate_image(resolved, prompt, _aspect_size(project))
@@ -125,9 +135,9 @@ async def _generate_media(db: Session, project: Project, shot: Shot, job: Genera
                 _, rel = storage.save_bytes(project.id, "generation", raw, "png")
                 return rel, True
         except Exception as exc:  # noqa: BLE001
-            _append_log(job, f"图像模型调用失败，使用本地占位图：{exc}")
-    _, rel = storage.save_bytes(project.id, "generation", _placeholder_image(project, shot, prompt), "png")
-    return rel, False
+            _append_log(job, f"真实图像模型调用失败，任务不会降级为占位图：{exc}")
+            raise RuntimeError(f"真实图像模型调用失败，不能将占位图当作生成结果：{exc}") from exc
+    raise RuntimeError("未配置可用的真实图像模型或 API Key，拒绝使用本地占位图")
 
 
 def _append_log(job: GenerationJob, message: str) -> None:
@@ -162,6 +172,7 @@ def create_jobs(
     )
 
     jobs: list[GenerationJob] = []
+    created_job_ids: list[int] = []
     for shot in shots:
         bindings = db.query(ShotAssetBinding).filter(ShotAssetBinding.shot_id == shot.id).all()
         snapshot = {
@@ -192,12 +203,14 @@ def create_jobs(
             logs=[{"time": datetime.now().strftime("%Y-%m-%d %H:%M:%S"), "message": "任务已入队"}],
         )
         db.add(job)
+        db.flush()
         shot.status = "generating"
         jobs.append(job)
+        created_job_ids.append(job.id)
     db.commit()
     for job in jobs:
         db.refresh(job)
-    return jobs, []
+    return jobs, created_job_ids
 
 
 async def enqueue_jobs(job_ids: list[int]) -> None:
@@ -238,6 +251,8 @@ async def process_job(job_id: int) -> None:
             )
 
         media_url, used_model = await _generate_media(db, project, shot, job, resolved)
+        if not used_model:
+            _append_log(job, "演示模式：使用本地标注占位图，未调用图像模型")
         job.progress = 80
         db.commit()
         await manager.broadcast(
@@ -270,7 +285,7 @@ async def process_job(job_id: int) -> None:
         if provider and used_model:
             gateway.record_usage(
                 db, provider, "image", job.model_name, project_id=project.id,
-                user_id=None, job_id=job.id,
+                user_id=project.owner_id, job_id=job.id,
             )
         db.commit()
         db.refresh(clip)

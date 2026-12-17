@@ -16,6 +16,7 @@ from .routers import (
     export,
     generation,
     model_providers,
+    media_generation,
     projects,
     scripts,
     storyboard,
@@ -98,6 +99,7 @@ for router in (
     sync.router,
     export.router,
     model_providers.router,
+    media_generation.router,
     usage.router,
     audit.router,
 ):

@@ -90,6 +90,20 @@ class Script(Base, TimestampMixin):
     __table_args__ = (Index("idx_project_status", "project_id", "status"),)
 
 
+class ScriptRevision(Base, TimestampMixin):
+    __tablename__ = "script_revisions"
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    script_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("scripts.id"), nullable=False)
+    version: Mapped[int] = mapped_column(Integer, nullable=False)
+    title: Mapped[str] = mapped_column(String(200), default="")
+    content_json: Mapped[dict] = mapped_column(JSON, default=dict)
+    created_by: Mapped[int] = mapped_column(BigInteger, ForeignKey("users.id"), nullable=False)
+    __table_args__ = (
+        UniqueConstraint("script_id", "version", name="uq_script_revision"),
+        Index("idx_script_revision", "script_id", "version"),
+    )
+
+
 class Episode(Base, TimestampMixin):
     __tablename__ = "episodes"
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)

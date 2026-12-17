@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { projectApi, scriptApi } from '@/api'
 import { useProjectStore } from '@/stores/project'
+import StyleProfileForm from '@/components/StyleProfileForm.vue'
 
 const router = useRouter()
 const store = useProjectStore()
@@ -22,10 +23,11 @@ const form = ref({
   episode_count: 3,
   episode_duration_sec: 90,
   aspect_ratio: '9:16',
-  style: '国风漫剧',
+  style_profile: {
+    style: '国风漫剧', character_style: '', costume_style: '', scene_style: '',
+    prop_style: '', storyboard_style: '', negative_prompt: '',
+  },
 })
-
-const styleOptions = ['国风漫剧', '仙侠玄幻', '都市悬疑', '赛博朋克', '治愈绘本', '热血少年']
 
 const canNext = computed(() => {
   if (step.value === 1) {
@@ -65,7 +67,7 @@ async function create() {
       aspect_ratio: form.value.aspect_ratio,
       episode_count: form.value.episode_count,
       episode_duration_sec: form.value.episode_duration_sec,
-      style_profile: { style: form.value.style },
+      style_profile: form.value.style_profile,
     })
     if (form.value.sourceType === 'inspiration' && form.value.inspiration.trim()) {
       // 灵感通过 pinia store 内存传递到流水线页预填（不自动调用模型）
@@ -175,11 +177,8 @@ async function create() {
             <el-radio-button value="1:1">1:1 方形</el-radio-button>
           </el-radio-group>
         </el-form-item>
-        <el-form-item label="风格">
-          <el-select v-model="form.style" style="width: 240px">
-            <el-option v-for="s in styleOptions" :key="s" :label="s" :value="s" />
-          </el-select>
-        </el-form-item>
+        <div class="style-section-label">画面风格</div>
+        <StyleProfileForm v-model="form.style_profile" />
       </el-form>
     </div>
 
@@ -190,7 +189,8 @@ async function create() {
         <el-descriptions-item label="内容来源">{{ form.sourceType === 'inspiration' ? '一句话灵感' : `小说：${form.novelName}` }}</el-descriptions-item>
         <el-descriptions-item label="集数 / 单集">{{ form.episode_count }} 集 / {{ form.episode_duration_sec }} 秒</el-descriptions-item>
         <el-descriptions-item label="画幅">{{ form.aspect_ratio }}</el-descriptions-item>
-        <el-descriptions-item label="风格">{{ form.style }}</el-descriptions-item>
+        <el-descriptions-item label="整体风格">{{ form.style_profile.style || '未设置' }}</el-descriptions-item>
+        <el-descriptions-item label="人物 / 服装">{{ form.style_profile.character_style || '继承整体' }} / {{ form.style_profile.costume_style || '继承整体' }}</el-descriptions-item>
       </el-descriptions>
       <el-alert
         style="margin-top: 14px"
@@ -232,4 +232,5 @@ async function create() {
   font-size: 13px;
   min-height: 66px;
 }
+.style-section-label { font-weight: 600; margin: 20px 0 14px; }
 </style>

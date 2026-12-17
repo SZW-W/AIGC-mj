@@ -4,7 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import {
   Operation, EditPen, Collection, Film, Tickets,
   MagicStick, VideoCamera, Monitor,
-  DataAnalysis, User
+  DataAnalysis, User, Brush
 } from '@element-plus/icons-vue'
 import { useProjectStore } from '@/stores/project'
 
@@ -12,6 +12,7 @@ const route = useRoute()
 const router = useRouter()
 const store = useProjectStore()
 const loading = ref(false)
+const loadError = ref('')
 
 const projectId = computed(() => Number(route.params.id))
 
@@ -24,6 +25,7 @@ const menuGroups = [
       { name: 'script', label: '剧本', icon: EditPen },
       { name: 'assets', label: '资产库', icon: Collection },
       { name: 'storyboard', label: '分镜', icon: Film },
+      { name: 'video-generation', label: '生成视频', icon: VideoCamera },
       { name: 'tasks', label: '任务中心', icon: Tickets },
     ],
   },
@@ -39,6 +41,7 @@ const menuGroups = [
     label: '项目治理',
     items: [
       { name: 'usage', label: '用量成本', icon: DataAnalysis },
+      { name: 'project-style', label: '项目风格', icon: Brush },
       { name: 'members', label: '成员权限', icon: User },
     ],
   },
@@ -47,8 +50,15 @@ const menuGroups = [
 async function loadProject() {
   if (!projectId.value) return
   loading.value = true
+  loadError.value = ''
+  store.reset()
   try {
     await store.load(projectId.value)
+  } catch (error: any) {
+    const status = error?.response?.status
+    loadError.value = status === 404
+      ? `项目 ${projectId.value} 不存在或已删除。`
+      : '项目加载失败，请检查服务连接后重试。'
   } finally {
     loading.value = false
   }
@@ -72,15 +82,15 @@ function switchMode() {
   <div class="shell-body">
     <aside class="sidebar">
       <div class="project-name">
-        {{ store.current?.name || '加载中…' }}
+        {{ loadError ? '项目不可用' : store.current?.name || '加载中…' }}
       </div>
-      <div class="mode-tag">
+      <div v-if="!loadError" class="mode-tag">
         <el-tag size="small" effect="plain" style="cursor: pointer" @click="switchMode">
           当前模式：{{ store.current?.mode === 'canvas' ? '智能画布' : '流水线' }} · 切换
         </el-tag>
       </div>
 
-      <template v-for="group in menuGroups" :key="group.label">
+      <template v-if="!loadError" v-for="group in menuGroups" :key="group.label">
         <div class="side-group-label">
           <span>{{ group.label }}</span>
           <span class="side-group-line"></span>
@@ -99,6 +109,14 @@ function switchMode() {
     </aside>
     <main class="content">
       <div v-if="loading" class="page muted">加载项目…</div>
+      <div v-else-if="loadError" class="page">
+        <el-result icon="warning" title="无法打开项目" :sub-title="loadError">
+          <template #extra>
+            <el-button type="primary" @click="router.push('/projects')">返回项目列表</el-button>
+            <el-button @click="loadProject">重试</el-button>
+          </template>
+        </el-result>
+      </div>
       <router-view v-else />
     </main>
   </div>

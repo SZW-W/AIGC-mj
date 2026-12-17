@@ -150,7 +150,7 @@ const shots = computed(() => storyboard.value?.shots || [])
     <div class="page-head">
       <div>
         <h2 class="page-title">故事板 · 分镜</h2>
-        <div class="page-sub">按集拆镜、逐镜绑定资产、提示词模板注入，未绑定镜头不可入队</div>
+        <div class="page-sub">这里负责镜头拆分、画面提示词和资产绑定；缩略图是分镜参考画面，不是生成视频。视频与配音请进入独立的生成视频页面处理。</div>
       </div>
       <div class="toolbar" style="margin: 0">
         <el-select v-model="episodeId" placeholder="选择集" style="width: 200px">
@@ -158,6 +158,7 @@ const shots = computed(() => storyboard.value?.shots || [])
         </el-select>
         <el-button type="primary" :loading="generating" @click="generate">生成分镜</el-button>
         <el-button :disabled="!shots.length" @click="generateSelected">生成选中 / 全部</el-button>
+        <el-button type="success" :disabled="!shots.length" @click="router.push(`/projects/${projectId}/video-generation`)">进入视频生成</el-button>
       </div>
     </div>
 
@@ -376,9 +377,22 @@ const shots = computed(() => storyboard.value?.shots || [])
 }
 .shot-ops {
   display: flex;
-  gap: 4px;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  align-items: center;
   border-top: 1px dashed var(--panel-border, rgba(61, 214, 198, 0.18));
   margin-top: 8px;
-  padding-top: 6px;
+  padding: 8px 2px 2px;
 }
+.shot-ops :deep(.el-button) {
+  margin-left: 0;
+  min-height: 28px;
+}
+@media (max-width: 520px) {
+  .shot-ops { gap: 4px; }
+  .shot-ops :deep(.el-button) { padding-inline: 4px; }
+}
+.media-preview { margin-top: 8px; }
+.media-preview video { display: block; width: 100%; max-height: 220px; border-radius: 6px; background: #000; }
+.media-preview audio { display: block; width: 100%; }
 </style>

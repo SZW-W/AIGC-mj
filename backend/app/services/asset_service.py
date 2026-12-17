@@ -17,15 +17,30 @@ TYPE_LABELS = {
 }
 
 
-def default_prompt(asset_type: str, name: str) -> str:
+STYLE_KEYS = {
+    "character": "character_style",
+    "costume": "costume_style",
+    "scene": "scene_style",
+    "prop": "prop_style",
+    "style": "storyboard_style",
+}
+
+
+def style_for_asset(style_profile: dict | None, asset_type: str) -> str:
+    profile = style_profile or {}
+    return (profile.get(STYLE_KEYS.get(asset_type, "")) or profile.get("style") or "国风漫剧").strip()
+
+
+def default_prompt(asset_type: str, name: str, style_profile: dict | None = None) -> str:
     label = TYPE_LABELS.get(asset_type, asset_type)
+    style = style_for_asset(style_profile, asset_type)
     if asset_type == "character":
-        return f"{name}，{label}设定，三视图，面部特征一致，国风漫剧风格，高清细节"
+        return f"{name}，{label}设定，三视图，面部特征一致，{style}，高清细节"
     if asset_type == "scene":
-        return f"{name}，{label}环境，国漫场景，电影感构图，柔和光影"
+        return f"{name}，{label}环境，{style}，电影感构图，柔和光影"
     if asset_type == "voice":
         return f"{name}，{label}，自然语气，情绪贴合角色"
-    return f"{name}，{label}设计，国风漫剧，高清细节"
+    return f"{name}，{label}设计，{style}，高清细节"
 
 
 def asset_snapshot(asset: Asset) -> dict:
@@ -54,12 +69,13 @@ def create_asset(
     metadata: dict | None = None,
     source: str = "original",
     change_note: str = "初始版本",
+    style_profile: dict | None = None,
 ) -> Asset:
     asset = Asset(
         project_id=project_id,
         type=asset_type,
         name=name[:200],
-        canonical_prompt=canonical_prompt or default_prompt(asset_type, name),
+        canonical_prompt=canonical_prompt or default_prompt(asset_type, name, style_profile),
         negative_prompt=negative_prompt,
         reference_urls=reference_urls or [],
         metadata_json=metadata or {},

@@ -37,12 +37,26 @@ def _extract_json(text: str) -> dict | None:
 def build_messages(inspiration: str, novel_text: str, params: dict) -> list[dict]:
     episode_count = min(int(params.get("episode_count") or 3), MAX_EPISODES_PER_GENERATION)
     aspect = params.get("aspect_ratio", "9:16")
-    style = params.get("style", "国风漫剧")
+    profile = params.get("style_profile") or {}
+    style = profile.get("style") or params.get("style", "国风漫剧")
+    style_lines = [f"整体视觉风格：{style}"]
+    for key, label in (
+        ("character_style", "人物造型"), ("costume_style", "服装"),
+        ("scene_style", "场景"), ("prop_style", "道具"), ("storyboard_style", "分镜画面"),
+    ):
+        if profile.get(key):
+            style_lines.append(f"{label}风格：{profile[key]}")
+    if profile.get("negative_prompt"):
+        style_lines.append(f"全局避免：{profile['negative_prompt']}")
+    style_instructions = "\n".join(style_lines)
     source = f"参考小说节选：\n{novel_text[:6000]}" if novel_text else f"一句话灵感：{inspiration}"
     system = (
         "你是专业漫剧编剧与分镜策划，请输出严格 JSON（不要 Markdown 代码块、不要多余解释）。"
     )
-    user = f"""请据此创作 {episode_count} 集分场剧本。题材/风格：{style}，画幅：{aspect}。
+    user = f"""请据此创作 {episode_count} 集分场剧本。画幅：{aspect}。
+视觉设定（需贯穿剧本描述和后续可视化资产）：
+{style_instructions}
+请让人物外观、服饰、场景与道具描述符合各自风格，且同一角色跨场保持造型一致。
 {source}
 
 输出 JSON 结构：

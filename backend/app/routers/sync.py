@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session
 
 from ..db import get_db
 from ..deps import get_current_user, require_project_role
-from ..models import Project, SyncBatch, User
+from ..models import AuditLog, Project, SyncBatch, User
 from ..services import gateway, sync_service
 from ..utils import serialize
 
@@ -90,4 +90,14 @@ def rollback(batch_id: int, db: Session = Depends(get_db), user: User = Depends(
     require_project_role(db, batch.project_id, user, ("owner", "editor"))
     if batch.status == "ROLLED_BACK":
         return serialize(batch)
-    return serialize(sync_service.rollback_batch(db, batch))
+    rolled_back = sync_service.rollback_batch(db, batch)
+    db.add(
+        AuditLog(
+            project_id=batch.project_id, actor_id=user.id, action="sync.rollback",
+            target_type="sync_batch", target_id=batch.id,
+            before_json={"status": "ROLLING_BACK"}, after_json={"status": rolled_back.status},
+            sync_batch_id=batch.id,
+        )
+    )
+    db.commit()
+    return serialize(rolled_back)

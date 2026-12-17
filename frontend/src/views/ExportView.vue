@@ -10,6 +10,12 @@ const projectId = computed(() => Number(route.params.id))
 const loading = ref(false)
 const packages = ref<any[]>([])
 const resolution = ref('1080p')
+const fps = ref(30)
+const bitrateKbps = ref(6000)
+const writeAiMark = ref(true)
+const hideAiMark = ref(false)
+const smoothTransitions = ref(true)
+const frameInterpolation = ref(true)
 const targetVersion = ref('5.x')
 const creating = ref(false)
 const stats = ref<any>({})
@@ -47,7 +53,16 @@ onBeforeUnmount(() => clearInterval(timer))
 async function exportMp4() {
   creating.value = true
   try {
-    await exportApi.mp4({ project_id: projectId.value, resolution: resolution.value })
+    await exportApi.mp4({
+      project_id: projectId.value,
+      resolution: resolution.value,
+      fps: fps.value,
+      bitrate_kbps: bitrateKbps.value,
+      write_ai_mark: writeAiMark.value,
+      hide_ai_mark: writeAiMark.value && hideAiMark.value,
+      smooth_transitions: smoothTransitions.value,
+      frame_interpolation: frameInterpolation.value,
+    })
     ElMessage.success('MP4 导出任务已创建')
     await load()
   } finally {
@@ -100,11 +115,40 @@ function statusType(s: string) {
     <div class="export-grid">
       <div class="panel">
         <h3 style="margin-top: 0">成片 MP4</h3>
-        <p class="muted">按时间轴视频轨合成，自动加入字幕轨与静音 AAC 音轨，内测可直接播放。</p>
+        <p class="muted">按时间轴视频轨合成，可设置分辨率、帧率、码率及 AI 标识。</p>
         <el-radio-group v-model="resolution" style="margin-bottom: 12px">
           <el-radio-button value="1080p">1080p</el-radio-button>
           <el-radio-button value="720p">720p</el-radio-button>
         </el-radio-group>
+        <div class="option-grid">
+          <label class="option-field">
+            <span>帧率</span>
+            <el-select v-model="fps" aria-label="帧率">
+              <el-option v-for="value in [24, 25, 30, 50, 60]" :key="value" :label="`${value} fps`" :value="value" />
+            </el-select>
+          </label>
+          <label class="option-field">
+            <span>视频码率</span>
+            <el-select v-model="bitrateKbps" aria-label="视频码率">
+              <el-option v-for="value in [2000, 4000, 6000, 8000, 12000]" :key="value"
+                :label="`${value / 1000} Mbps`" :value="value" />
+            </el-select>
+          </label>
+        </div>
+        <div class="ai-options">
+          <el-switch v-model="writeAiMark" active-text="写入 AI 标识" />
+          <el-checkbox v-model="hideAiMark" :disabled="!writeAiMark">
+            隐藏画面标识
+          </el-checkbox>
+          <div class="muted ai-hint">
+            写入时会在 MP4 元数据中记录 AI 生成信息；未隐藏时同时在画面右下角显示标识。
+          </div>
+        </div>
+        <div class="ai-options">
+          <el-switch v-model="smoothTransitions" active-text="镜头间柔和转场" />
+          <el-switch v-model="frameInterpolation" active-text="运动镜头插帧" />
+          <div class="muted ai-hint">使用约 0.25 秒交叉淡化衔接镜头，并可用 FFmpeg 运动估算补帧。淡化会缩短镜头交界处的总时长；插帧会增加导出耗时。</div>
+        </div>
         <div>
           <el-button type="primary" :loading="creating" @click="exportMp4">导出 MP4</el-button>
         </div>
@@ -160,5 +204,36 @@ function statusType(s: string) {
   grid-template-columns: 1fr 1fr;
   gap: 14px;
   margin-bottom: 16px;
+}
+.option-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  max-width: 460px;
+  margin-bottom: 12px;
+}
+.option-field {
+  display: grid;
+  gap: 6px;
+  color: var(--text-2);
+  font-size: 13px;
+}
+.ai-options {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 18px;
+  margin: 4px 0 14px;
+}
+.ai-hint {
+  flex-basis: 100%;
+  font-size: 12px;
+  line-height: 1.5;
+}
+@media (max-width: 680px) {
+  .export-grid,
+  .option-grid {
+    grid-template-columns: 1fr;
+  }
 }
 </style>

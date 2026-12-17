@@ -14,9 +14,11 @@ const projectId = computed(() => Number(route.params.id))
 const loading = ref(false)
 const script = ref<any>(null)
 const versions = ref<any[]>([])
+const scriptRevisions = ref<any[]>([])
 const activeEpisodeId = ref<number | null>(null)
 const activeSceneId = ref<number | null>(null)
 const saving = ref(false)
+const parsing = ref(false)
 
 const genVisible = ref(false)
 const inspiration = ref('')
@@ -53,6 +55,8 @@ async function load() {
     }
     const { data } = await scriptApi.get(list[0].id)
     script.value = data
+    const { data: revisions } = await scriptApi.versions(data.id)
+    scriptRevisions.value = revisions
     if (!activeEpisodeId.value && data.episodes.length) {
       activeEpisodeId.value = data.episodes[0].id
       if (data.episodes[0].scenes.length) selectScene(data.episodes[0].scenes[0])
@@ -88,13 +92,15 @@ async function generate() {
           episode_count: store.current?.episode_count || 3,
           aspect_ratio: store.current?.aspect_ratio || '9:16',
           style: store.current?.style_profile?.style || '国风漫剧',
+          style_profile: store.current?.style_profile || {},
         },
       },
       {
         onChunk: (d) => (streamText.value += d.text),
         onNotice: (d) => ElMessage.warning(d.message),
-        onDone: async () => {
-          ElMessage.success('剧本生成完成')
+        onDone: async (data) => {
+          if (data.demo) ElMessage.warning('已使用演示生成内容；配置可用模型后可生成正式剧本')
+          else ElMessage.success('剧本生成完成')
           activeEpisodeId.value = null
           activeSceneId.value = null
           await load()
@@ -158,10 +164,18 @@ async function saveScene() {
 }
 
 async function parse() {
-  if (!script.value) return
-  const { data } = await scriptApi.parse(script.value.id)
-  ElMessage.success(`解析出 ${data.total} 个实体，低置信 ${data.low_confidence} 个`)
-  router.push(`/projects/${projectId.value}/assets`)
+  if (!script.value || parsing.value) return
+  parsing.value = true
+  try {
+    const { data } = await scriptApi.parse(script.value.id)
+    ElMessage.success(`解析出 ${data.total} 个实体，低置信 ${data.low_confidence} 个`)
+    router.push(`/projects/${projectId.value}/assets`)
+  } catch (error: any) {
+    const message = error?.response?.data?.message || error?.response?.data?.detail?.message
+    ElMessage.error(message || '实体解析失败，请检查剧本内容后重试')
+  } finally {
+    parsing.value = false
+  }
 }
 </script>
 
@@ -175,8 +189,8 @@ async function parse() {
         </div>
       </div>
       <div class="toolbar" style="margin: 0">
-        <el-button @click="genVisible = !genVisible">{{ genVisible ? '收起生成' : '生成 / 导入新剧本' }}</el-button>
-        <el-button type="primary" :disabled="!script" @click="parse">解析实体 → 资产</el-button>
+        <el-button type="success" @click="genVisible = !genVisible">{{ genVisible ? '收起 AI 生成' : 'AI 生成剧本' }}</el-button>
+        <el-button type="primary" :disabled="!script || parsing" :loading="parsing" @click="parse">解析实体 → 资产</el-button>
       </div>
     </div>
 
@@ -193,7 +207,8 @@ async function parse() {
         </el-tab-pane>
       </el-tabs>
       <div style="margin-top: 10px">
-        <el-button type="primary" :loading="generating" @click="generate">生成分场剧本（SSE）</el-button>
+        <el-button type="primary" :loading="generating" :disabled="!inspiration.trim() && !novelText.trim()" @click="generate">开始 AI 生成</el-button>
+        <span class="muted" style="margin-left: 10px">生成结果会保存为新版本；可输入灵感或上传小说。</span>
       </div>
       <div v-if="generating || streamText" class="stream-box" style="margin-top: 12px">{{ streamText }}<span v-if="generating">▋</span></div>
     </div>
@@ -275,6 +290,15 @@ async function parse() {
           </template>
         </el-table-column>
       </el-table>
+    </div>
+    <div v-if="scriptRevisions.length" class="panel">
+      <h4>编辑前快照</h4>
+      <el-collapse>
+        <el-collapse-item v-for="revision in scriptRevisions" :key="revision.id" :name="revision.id">
+          <template #title>v{{ revision.version }} · {{ revision.title || '未命名剧本' }} · {{ revision.created_at }}</template>
+          <pre style="max-height: 360px; overflow: auto; white-space: pre-wrap">{{ JSON.stringify(revision.content_json, null, 2) }}</pre>
+        </el-collapse-item>
+      </el-collapse>
     </div>
   </div>
 </template>

@@ -25,13 +25,20 @@ async function restore(row: any) {
 }
 
 async function purge(row: any) {
-  await ElMessageBox.prompt(`彻底删除后不可恢复，请输入项目名「${row.name}」确认`, '彻底删除项目', {
-    type: 'error',
-    inputValidator: (value: string) => value === row.name || '项目名不一致',
-  })
-  await projectApi.purge(row.id)
-  ElMessage.success('已彻底删除')
-  load()
+  try {
+    await ElMessageBox.confirm(
+      `永久删除「${row.name}」及其本地生成文件？此操作无法恢复。`,
+      '彻底删除项目',
+      { type: 'error', confirmButtonText: '永久删除', cancelButtonText: '取消' },
+    )
+    await projectApi.purge(row.id)
+    ElMessage.success('项目及本地文件已彻底删除')
+    await load()
+  } catch (error: any) {
+    if (error !== 'cancel' && error !== 'close') {
+      ElMessage.error(error?.response?.data?.detail?.message || '删除失败，项目仍保留在回收站')
+    }
+  }
 }
 </script>
 

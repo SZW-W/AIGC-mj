@@ -19,12 +19,22 @@ def _scene_shot_count(scene: Scene) -> int:
 
 
 def _compose_prompt(db: Session, project: Project, shot: Shot, bindings: list[ShotAssetBinding]) -> str:
-    style = (project.style_profile or {}).get("style") or "国风漫剧"
-    parts = [f"{style}", shot.shot_size, shot.camera_move, shot.action]
+    profile = project.style_profile or {}
+    style = profile.get("style") or "国风漫剧"
+    storyboard_style = profile.get("storyboard_style") or style
+    parts = [f"整体视觉风格：{style}", f"分镜画面风格：{storyboard_style}", shot.shot_size, shot.camera_move, shot.action]
     for b in bindings:
         asset = db.get(Asset, b.asset_id)
         if asset and asset.canonical_prompt:
             parts.append(f"[{asset.name}] {asset.canonical_prompt}")
+            category_key = {
+                "character": "character_style", "costume": "costume_style",
+                "scene": "scene_style", "prop": "prop_style",
+            }.get(asset.type)
+            if category_key and profile.get(category_key):
+                parts.append(f"{asset.name}分类风格：{profile[category_key]}")
+    if profile.get("negative_prompt"):
+        parts.append(f"避免：{profile['negative_prompt']}")
     return "，".join(p for p in parts if p)
 
 

@@ -64,20 +64,70 @@ def default_graph() -> tuple[list, list]:
     return nodes, edges
 
 
-def _validate_edges(edges: list) -> None:
-    index = {f"n-{t}": i for i, t in enumerate(NODE_ORDER)}
+def _validate_graph(nodes: list, edges: list) -> None:
+    if not isinstance(nodes, list) or not isinstance(edges, list):
+        raise HTTPException(
+            status_code=422,
+            detail={"code": "ERR_VALIDATION_FAILED", "message": "节点和连线必须是数组"},
+        )
+    node_by_id: dict[str, dict] = {}
+    for node in nodes:
+        if not isinstance(node, dict):
+            raise HTTPException(
+                status_code=422,
+                detail={"code": "ERR_VALIDATION_FAILED", "message": "节点必须是对象"},
+            )
+        node_id = str(node.get("id") or "")
+        if not node_id or node_id in node_by_id:
+            raise HTTPException(
+                status_code=422,
+                detail={"code": "ERR_VALIDATION_FAILED", "message": "节点 ID 必须存在且唯一"},
+            )
+        if node.get("type") not in NODE_ORDER:
+            raise HTTPException(
+                status_code=422,
+                detail={"code": "ERR_VALIDATION_FAILED", "message": f"不支持的节点类型：{node.get('type')}"},
+            )
+        node_by_id[node_id] = node
+
+    adjacency: dict[str, list[str]] = {node_id: [] for node_id in node_by_id}
+    indegree = {node_id: 0 for node_id in node_by_id}
     for edge in edges:
-        source = edge.get("source")
-        target = edge.get("target")
-        if source not in index or target not in index:
+        if not isinstance(edge, dict):
+            raise HTTPException(
+                status_code=422,
+                detail={"code": "ERR_VALIDATION_FAILED", "message": "连线必须是对象"},
+            )
+        source = str(edge.get("source") or "")
+        target = str(edge.get("target") or "")
+        if source not in node_by_id or target not in node_by_id:
             raise HTTPException(
                 status_code=422, detail={"code": "ERR_VALIDATION_FAILED", "message": f"非法节点连线：{source} -> {target}"}
             )
-        if index[target] <= index[source]:
+        source_order = NODE_ORDER.index(node_by_id[source]["type"])
+        target_order = NODE_ORDER.index(node_by_id[target]["type"])
+        if target_order < source_order:
             raise HTTPException(
                 status_code=422,
                 detail={"code": "ERR_VALIDATION_FAILED", "message": "连线必须按 输入→剧本→解析→资产→分镜→生成→编辑→导出 方向"},
             )
+        adjacency[source].append(target)
+        indegree[target] += 1
+
+    queue = [node_id for node_id, degree in indegree.items() if degree == 0]
+    visited = 0
+    while queue:
+        current = queue.pop()
+        visited += 1
+        for target in adjacency[current]:
+            indegree[target] -= 1
+            if indegree[target] == 0:
+                queue.append(target)
+    if visited != len(node_by_id):
+        raise HTTPException(
+            status_code=422,
+            detail={"code": "ERR_VALIDATION_FAILED", "message": "画布连线不能形成循环"},
+        )
 
 
 @router.get("/graphs")
@@ -107,12 +157,14 @@ def get_graph(project_id: int, db: Session = Depends(get_db), user: User = Depen
 @router.post("/graphs")
 def create_graph(payload: GraphIn, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
     require_project_role(db, payload.project_id, user, ("owner", "editor"))
-    _validate_edges(payload.edges or [])
+    nodes = payload.nodes or default_graph()[0]
+    edges = payload.edges or default_graph()[1]
+    _validate_graph(nodes, edges)
     graph = CanvasGraph(
         project_id=payload.project_id,
         name=payload.name,
-        nodes_json=payload.nodes or default_graph()[0],
-        edges_json=payload.edges or default_graph()[1],
+        nodes_json=nodes,
+        edges_json=edges,
         version=1,
         is_template=False,
         created_by=user.id,
@@ -144,8 +196,10 @@ def update_graph(
     if not graph:
         raise HTTPException(status_code=404, detail={"code": "ERR_NOT_FOUND", "message": "画布不存在"})
     require_project_role(db, graph.project_id, user, ("owner", "editor"))
+    next_nodes = payload.nodes if payload.nodes is not None else graph.nodes_json
+    next_edges = payload.edges if payload.edges is not None else graph.edges_json
+    _validate_graph(next_nodes or [], next_edges or [])
     if payload.edges is not None:
-        _validate_edges(payload.edges)
         graph.edges_json = payload.edges
     if payload.nodes is not None:
         graph.nodes_json = payload.nodes
@@ -168,8 +222,16 @@ async def run_graph(
         raise HTTPException(status_code=404, detail={"code": "ERR_NOT_FOUND", "message": "画布不存在"})
     require_project_role(db, graph.project_id, user, ("owner", "editor"))
     nodes = list(graph.nodes_json or [])
+    _validate_graph(nodes, list(graph.edges_json or []))
+    node_ids = {str(node.get("id")) for node in nodes}
     if payload.node_ids:
         selected = set(payload.node_ids)
+        unknown = selected - node_ids
+        if unknown:
+            raise HTTPException(
+                status_code=422,
+                detail={"code": "ERR_VALIDATION_FAILED", "message": f"画布中不存在节点：{', '.join(sorted(unknown))}"},
+            )
         if payload.with_downstream:
             adjacency: dict[str, list[str]] = {}
             for edge in graph.edges_json or []:
@@ -226,3 +288,35 @@ def save_template(graph_id: int, db: Session = Depends(get_db), user: User = Dep
 def list_templates(db: Session = Depends(get_db), user: User = Depends(get_current_user)):
     rows = db.query(CanvasGraph).filter(CanvasGraph.is_template.is_(True)).order_by(CanvasGraph.id.desc()).all()
     return [serialize(r) for r in rows]
+
+
+@router.post("/templates/{template_id}/apply")
+def apply_template(
+    template_id: int,
+    project_id: int,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    template = db.get(CanvasGraph, template_id)
+    if not template or not template.is_template:
+        raise HTTPException(status_code=404, detail={"code": "ERR_NOT_FOUND", "message": "画布模板不存在"})
+    require_project_role(db, project_id, user, ("owner", "editor"))
+    nodes = [dict(node) for node in (template.nodes_json or [])]
+    edges = [dict(edge) for edge in (template.edges_json or [])]
+    _validate_graph(nodes, edges)
+    graph = CanvasGraph(
+        project_id=project_id,
+        name=template.name.removesuffix("-模板") or "主画布",
+        nodes_json=nodes,
+        edges_json=edges,
+        version=1,
+        is_template=False,
+        created_by=user.id,
+    )
+    db.add(graph)
+    db.commit()
+    db.refresh(graph)
+    data = serialize(graph)
+    data["nodes"] = graph.nodes_json
+    data["edges"] = graph.edges_json
+    return data

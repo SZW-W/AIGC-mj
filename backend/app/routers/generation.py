@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 
 from ..db import get_db
 from ..deps import get_current_user, require_project_role
-from ..models import Clip, GenerationJob, Project, Shot, User
+from ..models import Clip, GenerationJob, Project, Shot, TimelineClip, User
 from ..services import generation_service
 from ..utils import serialize
 
@@ -43,16 +43,17 @@ async def create_jobs(
     if not payload.shot_ids:
         raise HTTPException(status_code=422, detail={"code": "ERR_VALIDATION_FAILED", "message": "请选择镜头"})
     try:
-        jobs, _ = generation_service.create_jobs(
+        jobs, created_job_ids = generation_service.create_jobs(
             db, project, user, payload.shot_ids, payload.provider_id, payload.params
         )
     except ValueError as exc:
         raise HTTPException(
             status_code=422, detail={"code": "ERR_VALIDATION_FAILED", "message": str(exc)}
         ) from exc
-    queued = [j for j in jobs if j.status in ("QUEUED", "RETRYING")]
-    asyncio.create_task(generation_service.enqueue_jobs([j.id for j in queued]))
-    return {"items": [serialize(j) for j in jobs], "queued": len(queued)}
+    queued_ids = [j.id for j in jobs if j.id in created_job_ids and j.status == "QUEUED"]
+    if queued_ids:
+        asyncio.create_task(generation_service.enqueue_jobs(queued_ids))
+    return {"items": [serialize(j) for j in jobs], "queued": len(queued_ids)}
 
 
 @router.get("/generation/jobs")
@@ -66,6 +67,8 @@ def list_jobs(
 ):
     require_project_role(db, project_id, user)
     query = db.query(GenerationJob).filter(GenerationJob.project_id == project_id)
+    if status != "ARCHIVED":
+        query = query.filter(GenerationJob.status != "ARCHIVED")
     if status:
         query = query.filter(GenerationJob.status == status)
     total = query.count()
@@ -81,11 +84,40 @@ def list_jobs(
 @router.get("/generation/stats")
 def job_stats(project_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
     require_project_role(db, project_id, user)
-    rows = db.query(GenerationJob).filter(GenerationJob.project_id == project_id).all()
+    rows = db.query(GenerationJob).filter(
+        GenerationJob.project_id == project_id, GenerationJob.status != "ARCHIVED"
+    ).all()
     stats = {"total": len(rows)}
     for key in ("QUEUED", "RUNNING", "SUCCEEDED", "FAILED", "RETRYING", "CANCELLED"):
         stats[key] = len([r for r in rows if r.status == key])
     return stats
+
+
+@router.delete("/generation/jobs")
+def archive_jobs(project_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    """Archive terminal tasks while preserving clips and timeline media."""
+    require_project_role(db, project_id, user, ("owner", "editor"))
+    query = db.query(GenerationJob).filter(GenerationJob.project_id == project_id)
+    active_statuses = ("QUEUED", "RUNNING", "RETRYING")
+    active_count = query.filter(GenerationJob.status.in_(active_statuses)).count()
+    archived_count = query.filter(GenerationJob.status.notin_(active_statuses + ("ARCHIVED",))).update(
+        {GenerationJob.status: "ARCHIVED"}, synchronize_session=False
+    )
+    db.commit()
+    return {"archived": archived_count, "skipped_active": active_count}
+
+
+@router.delete("/generation/jobs/{job_id}")
+def archive_job(job_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    job = db.get(GenerationJob, job_id)
+    if not job:
+        raise HTTPException(status_code=404, detail={"code": "ERR_NOT_FOUND", "message": "任务不存在"})
+    require_project_role(db, job.project_id, user, ("owner", "editor"))
+    if job.status in ("QUEUED", "RUNNING", "RETRYING"):
+        raise HTTPException(status_code=409, detail={"code": "ERR_CONFLICT", "message": "任务正在排队或运行，请完成/取消后再删除"})
+    job.status = "ARCHIVED"
+    db.commit()
+    return {"archived": True, "id": job.id}
 
 
 @router.get("/generation/jobs/{job_id}")
@@ -162,3 +194,19 @@ def review_clip(
     clip.reject_reason = payload.reject_reason
     db.commit()
     return serialize(clip)
+
+
+@router.delete("/clips/{clip_id}")
+def delete_clip(clip_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    clip = db.get(Clip, clip_id)
+    if not clip:
+        raise HTTPException(status_code=404, detail={"code": "ERR_NOT_FOUND", "message": "素材不存在"})
+    require_project_role(db, clip.project_id, user, ("owner", "editor"))
+    # Keep the media URL on already-saved timelines so deleting a library entry
+    # does not break existing edits or exports.
+    db.query(TimelineClip).filter(TimelineClip.clip_id == clip.id).update(
+        {TimelineClip.clip_id: None}, synchronize_session=False
+    )
+    db.delete(clip)
+    db.commit()
+    return {"ok": True, "deleted_id": clip_id}

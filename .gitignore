@@ -57,3 +57,6 @@ desktop.ini
 .workbuddy/
 .screenshots/
 .trae-html-share-packages/
+.slidep/
+*.bak.docx
+*.bak

@@ -1,4 +1,5 @@
 from datetime import datetime
+import shutil
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
@@ -24,6 +25,7 @@ from ..models import (
     PromptTemplate,
     Scene,
     Script,
+    ScriptRevision,
     Shot,
     ShotAssetBinding,
     Storyboard,
@@ -35,6 +37,7 @@ from ..models import (
     User,
 )
 from ..utils import serialize
+from ..config import settings
 
 router = APIRouter(prefix="/projects", tags=["项目"])
 
@@ -65,6 +68,35 @@ class MemberIn(BaseModel):
 
 class MemberPatch(BaseModel):
     role: str
+
+
+def _detach_asset_versions(db: Session, asset_ids):
+    # Materialize SELECT expressions before updates. MySQL rejects UPDATE ...
+    # WHERE id IN (SELECT id FROM the_same_table) with error 1093.
+    if asset_ids is None:
+        return
+    if not isinstance(asset_ids, (list, tuple, set)):
+        asset_ids = db.scalars(asset_ids).all()
+    asset_ids = list(asset_ids)
+    if not asset_ids:
+        return
+
+    version_ids = db.scalars(
+        select(AssetVersion.id).where(AssetVersion.asset_id.in_(asset_ids))
+    ).all()
+    db.query(Asset).filter(Asset.id.in_(asset_ids)).update(
+        {Asset.current_version_id: None}, synchronize_session=False
+    )
+    # Clear every incoming reference to the versions being purged. In addition
+    # to the normal same-asset tree, legacy/imported data can contain a child
+    # version owned by another asset, which still blocks MySQL's self-FK delete.
+    db.query(AssetVersion).filter(AssetVersion.asset_id.in_(asset_ids)).update(
+        {AssetVersion.parent_id: None}, synchronize_session=False
+    )
+    if version_ids:
+        db.query(AssetVersion).filter(AssetVersion.parent_id.in_(version_ids)).update(
+            {AssetVersion.parent_id: None}, synchronize_session=False
+        )
 
 
 def _role_of(db: Session, project: Project, user: User) -> str:
@@ -131,11 +163,15 @@ def purge_project(project_id: int, db: Session = Depends(get_db), user: User = D
     shot_ids = select(Shot.id).where(Shot.project_id == project_id)
     asset_ids = select(Asset.id).where(Asset.project_id == project_id)
 
+    # Asset version rows form a self-referencing DAG. Detach both the active
+    # pointer and parent links before deleting the entire project-owned set.
+    db.query(ShotAssetBinding).filter(ShotAssetBinding.shot_id.in_(shot_ids)).delete(synchronize_session=False)
+    _detach_asset_versions(db, asset_ids)
+
     for model, cond in [
         # 无 project_id 的二级子表（引用 timelines / shots / assets）
         (TimelineClip, TimelineClip.timeline_id.in_(timeline_ids)),
         (TimelineTrack, TimelineTrack.timeline_id.in_(timeline_ids)),
-        (ShotAssetBinding, ShotAssetBinding.shot_id.in_(shot_ids)),
         (AssetVersion, AssetVersion.asset_id.in_(asset_ids)),
         # 有 project_id 的直接子表（先删被引用者，再删引用者）
         (ExportPackage, ExportPackage.project_id == project_id),   # FK timelines
@@ -149,6 +185,7 @@ def purge_project(project_id: int, db: Session = Depends(get_db), user: User = D
         (Scene, Scene.project_id == project_id),                   # FK episodes
         (Episode, Episode.project_id == project_id),               # FK scripts
         (EntityDraft, EntityDraft.project_id == project_id),       # FK scripts
+        (ScriptRevision, ScriptRevision.script_id.in_(select(Script.id).where(Script.project_id == project_id))),
         (Script, Script.project_id == project_id),
         (PromptTemplate, PromptTemplate.project_id == project_id),
         (Timeline, Timeline.project_id == project_id),
@@ -162,6 +199,13 @@ def purge_project(project_id: int, db: Session = Depends(get_db), user: User = D
 
     db.delete(project)
     db.commit()
+    # A soft-delete remains recoverable for 30 days; disk data is removed only
+    # when the user permanently purges the project from the recycle bin.
+    project_folder = settings.STORAGE_DIR / "projects" / str(project_id)
+    if project_folder.exists():
+        if project_folder.is_symlink():
+            raise HTTPException(status_code=500, detail={"code": "ERR_STORAGE_CLEANUP", "message": "项目文件目录是符号链接，数据库已删除但为安全起见未清理该目录"})
+        shutil.rmtree(project_folder)
     return {"ok": True}
 
 
@@ -221,6 +265,37 @@ def get_project(project_id: int, db: Session = Depends(get_db), user: User = Dep
     return _project_row(db, project, role)
 
 
+@router.get("/{project_id}/episodes")
+def list_project_episodes(
+    project_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)
+):
+    """Compatibility endpoint for clients that request episodes by project.
+
+    Episodes are stored under scripts, but consumers often need a project-wide
+    episode list. Preserve the same episode + scenes shape returned by script
+    detail while keeping the project permission check in place.
+    """
+    require_project_role(db, project_id, user)
+    episodes = (
+        db.query(Episode)
+        .filter(Episode.project_id == project_id)
+        .order_by(Episode.episode_no.asc(), Episode.id.asc())
+        .all()
+    )
+    result = []
+    for episode in episodes:
+        item = serialize(episode)
+        item["scenes"] = [
+            serialize(scene)
+            for scene in db.query(Scene)
+            .filter(Scene.episode_id == episode.id)
+            .order_by(Scene.scene_no.asc())
+            .all()
+        ]
+        result.append(item)
+    return result
+
+
 @router.patch("/{project_id}")
 def update_project(
     project_id: int, payload: ProjectPatch, db: Session = Depends(get_db), user: User = Depends(get_current_user)
@@ -265,7 +340,8 @@ def project_overview(project_id: int, db: Session = Depends(get_db), user: User 
     for status in ("QUEUED", "RUNNING", "SUCCEEDED", "FAILED", "RETRYING"):
         job_stats[status] = len([j for j in jobs if j.status == status])
     timeline = (
-        db.query(Timeline).filter(Timeline.project_id == project_id).order_by(Timeline.version.desc()).first()
+        db.query(Timeline).filter(Timeline.project_id == project_id)
+        .order_by(Timeline.version.desc(), Timeline.id.desc()).first()
     )
     return {
         "project": serialize(project),

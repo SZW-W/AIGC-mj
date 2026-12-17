@@ -96,6 +96,7 @@ def create_asset(payload: AssetIn, db: Session = Depends(get_db), user: User = D
     )
     if exists:
         raise HTTPException(status_code=409, detail={"code": "ERR_ASSET_EXISTS", "message": "同名资产已存在"})
+    project = db.get(Project, payload.project_id)
     asset = asset_service.create_asset(
         db,
         payload.project_id,
@@ -107,6 +108,7 @@ def create_asset(payload: AssetIn, db: Session = Depends(get_db), user: User = D
         reference_urls=payload.reference_urls,
         metadata=payload.metadata,
         source=payload.source,
+        style_profile=project.style_profile if project else None,
     )
     db.add(
         AuditLog(
@@ -244,13 +246,24 @@ async def generate_reference(
 
     # 类型化提示词，增强出图一致性
     type_zh = {"character": "角色立绘，三视图", "scene": "场景概念图", "prop": "道具设计图", "costume": "服装设计图", "voice": "", "style": "风格参考图"}.get(asset.type, "设计图")
-    full_prompt = f"{prompt}，{type_zh}，高清细节" if type_zh else prompt
+    category_style = asset_service.style_for_asset(project.style_profile, asset.type)
+    negative = (project.style_profile or {}).get("negative_prompt", "")
+    full_prompt = f"{prompt}，画面统一风格：{category_style}，{type_zh}，高清细节" if type_zh else f"{prompt}，画面统一风格：{category_style}"
+    if negative:
+        full_prompt += f"。避免：{negative}"
 
     size = {"16:9": "1280x720", "1:1": "1024x1024"}.get(project.aspect_ratio or "9:16", "720x1280")
     try:
         url = await gateway.generate_asset_reference(resolved, full_prompt, size)
     except gateway.GatewayError as exc:
         raise HTTPException(status_code=502, detail={"code": "ERR_IMAGE_GEN", "message": str(exc.message)})
+
+    # Count successful provider calls even when the provider returns a temporary
+    # URL and local persistence later falls back to that URL.
+    gateway.record_usage(
+        db, resolved.provider, "image", resolved.model_name,
+        project_id=asset.project_id, user_id=project.owner_id,
+    )
 
     # 下载持久化到本地存储（OSS 临时链接 24h 失效）
     final_url = url
@@ -320,15 +333,23 @@ async def generate_references_batch(
         "character": "角色立绘，三视图", "scene": "场景概念图",
         "prop": "道具设计图", "costume": "服装设计图", "style": "风格参考图",
     }
+    style_profile = project.style_profile or {}
     size = {"16:9": "1280x720", "1:1": "1024x1024"}.get(project.aspect_ratio or "9:16", "720x1280")
     sem = asyncio.Semaphore(2)
     results: list[dict] = []
 
     async def run_one(asset: Asset):
-        full_prompt = f"{asset.canonical_prompt.strip()}，{type_zh.get(asset.type, '设计图')}，高清细节"
+        category_style = asset_service.style_for_asset(style_profile, asset.type)
+        full_prompt = f"{asset.canonical_prompt.strip()}，画面统一风格：{category_style}，{type_zh.get(asset.type, '设计图')}，高清细节"
+        if style_profile.get("negative_prompt"):
+            full_prompt += f"。避免：{style_profile['negative_prompt']}"
         async with sem:
             try:
                 url = await gateway.generate_asset_reference(resolved, full_prompt, size)
+                gateway.record_usage(
+                    db, resolved.provider, "image", resolved.model_name,
+                    project_id=payload.project_id, user_id=project.owner_id,
+                )
                 final_url = url
                 if url.startswith("http"):
                     async with httpx.AsyncClient(timeout=60) as client:

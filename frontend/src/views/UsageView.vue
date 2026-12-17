@@ -60,9 +60,9 @@ function fmtCost(v: any) {
           <el-icon :size="26"><Wallet /></el-icon>
         </div>
         <div class="cost-hero-info">
-          <div class="cost-hero-label">预估总成本</div>
+          <div class="cost-hero-label">估算成本</div>
           <div class="cost-hero-value">¥{{ fmtCost(summary.totals.cost) }}</div>
-          <div class="cost-hero-sub">近 {{ days }} 天 · 演示降级不计费</div>
+          <div class="cost-hero-sub">近 {{ days }} 天 · 按模型目录单价估算，非供应商账单 · 演示图不计费</div>
         </div>
         <div class="cost-hero-ring"></div>
       </div>

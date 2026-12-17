@@ -27,7 +27,7 @@ class Settings:
     REDIS_URL: str = os.getenv("REDIS_URL", "redis://127.0.0.1:6379/0")
     USE_REDIS_QUEUE: bool = os.getenv("USE_REDIS_QUEUE", "false").lower() == "true"
 
-    DEFAULT_PROVIDER: str = os.getenv("DEFAULT_PROVIDER", "agnes")
+    DEFAULT_PROVIDER: str = os.getenv("DEFAULT_PROVIDER", "deepseek")
     ENABLE_DEMO_FALLBACK: bool = os.getenv("ENABLE_DEMO_FALLBACK", "true").lower() == "true"
 
     @property

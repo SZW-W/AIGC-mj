@@ -12,6 +12,7 @@ export const projectApi = {
   list: (params: any) => client.get('/projects', { params }),
   create: (data: any) => client.post('/projects', data),
   get: (id: number) => client.get(`/projects/${id}`),
+  episodes: (id: number) => client.get(`/projects/${id}/episodes`),
   update: (id: number, data: any) => client.patch(`/projects/${id}`, data),
   remove: (id: number) => client.delete(`/projects/${id}`),
   archive: (id: number) => client.post(`/projects/${id}/archive`),
@@ -34,6 +35,7 @@ export const scriptApi = {
   },
   list: (projectId: number) => client.get(`/projects/${projectId}/scripts`),
   get: (id: number) => client.get(`/scripts/${id}`),
+  versions: (id: number) => client.get(`/scripts/${id}/versions`),
   update: (id: number, data: any) => client.patch(`/scripts/${id}`, data),
   parse: (id: number) => client.post(`/scripts/${id}/parse`),
   drafts: (projectId: number, status = 'pending') =>
@@ -74,15 +76,27 @@ export const storyboardApi = {
   pin: (id: number, locked = true) => client.post(`/shots/${id}/pin`, { locked }),
 }
 
+export const mediaGenerationApi = {
+  video: (data: any) => client.post('/media-generation/video', data, { timeout: 900000 }),
+  speech: (data: any) => client.post('/media-generation/speech', data, { timeout: 180000 }),
+}
+
 export const generationApi = {
-  createJobs: (data: any) => client.post('/generation/jobs', data),
+  createJobs: (data: any) => {
+    const params = { ...(data.params || {}) }
+    params.idempotency_key ||= globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random()}`
+    return client.post('/generation/jobs', { ...data, params })
+  },
   jobs: (params: any) => client.get('/generation/jobs', { params }),
   stats: (projectId: number) => client.get('/generation/stats', { params: { project_id: projectId } }),
   job: (id: number) => client.get(`/generation/jobs/${id}`),
   retry: (id: number) => client.post(`/generation/jobs/${id}/retry`),
   cancel: (id: number) => client.post(`/generation/jobs/${id}/cancel`),
+  remove: (id: number) => client.delete(`/generation/jobs/${id}`),
+  removeAll: (projectId: number) => client.delete('/generation/jobs', { params: { project_id: projectId } }),
   clips: (projectId: number, shotId?: number) =>
     client.get('/clips', { params: { project_id: projectId, ...(shotId ? { shot_id: shotId } : {}) } }),
+  removeClip: (id: number) => client.delete(`/clips/${id}`),
   review: (id: number, data: any) => client.post(`/clips/${id}/review`, data),
 }
 
@@ -93,14 +107,21 @@ export const canvasApi = {
   run: (id: number, data: any) => client.post(`/canvas/graphs/${id}/run`, data),
   saveTemplate: (id: number) => client.post(`/canvas/graphs/${id}/save-template`),
   templates: () => client.get('/canvas/templates'),
+  applyTemplate: (templateId: number, projectId: number) =>
+    client.post(`/canvas/templates/${templateId}/apply`, null, { params: { project_id: projectId } }),
 }
 
 export const timelineApi = {
   get: (projectId: number) => client.get(`/timelines/${projectId}`),
+  media: (projectId: number) => client.get(`/timelines/${projectId}/media`),
   detail: (id: number) => client.get(`/timeline/${id}`),
   save: (id: number, data: any) => client.patch(`/timelines/${id}`, data),
   autoFill: (id: number) => client.post(`/timelines/${id}/auto-fill`),
   versions: (projectId: number) => client.get(`/timelines/${projectId}/versions`),
+  removeVersion: (id: number) => client.delete(`/timelines/${id}`),
+  removeMedia: (id: number, projectId: number) => client.delete(`/timeline-media/${id}`, { params: { project_id: projectId } }),
+  bulkRemoveMedia: (projectId: number, data: { clip_ids: number[]; timeline_media_ids: number[]; stored_paths?: string[] }) =>
+    client.post(`/projects/${projectId}/media/bulk-delete`, data),
 }
 
 export const syncApi = {
@@ -120,16 +141,22 @@ export const exportApi = {
 export const providerApi = {
   platforms: () => client.get('/model-providers/platforms'),
   list: (projectId?: number) => client.get('/model-providers', { params: { project_id: projectId } }),
+  reorder: (providerIds: number[]) => client.put('/model-providers/order', { provider_ids: providerIds }),
   create: (data: any) => client.post('/model-providers', data),
   update: (id: number, data: any) => client.patch(`/model-providers/${id}`, data),
   remove: (id: number) => client.delete(`/model-providers/${id}`),
   test: (id: number, testPrompt = '你好，请回复 pong') =>
     client.post(`/model-providers/${id}/test`, { test_prompt: testPrompt }),
+  discoverModels: (id: number) => client.post(`/model-providers/${id}/discover-models`),
   configs: (providerId: number) => client.get('/model-configs', { params: { provider_id: providerId } }),
   createConfig: (data: any) => client.post('/model-configs', data),
+  updateConfig: (id: number, data: any) => client.patch(`/model-configs/${id}`, data),
   deleteConfig: (id: number) => client.delete(`/model-configs/${id}`),
   defaultProvider: () => client.get('/settings/default-provider'),
   setDefault: (providerId: number) => client.put('/settings/default-provider', { provider_id: providerId }),
+  modelSelections: () => client.get('/settings/model-selections'),
+  setModelSelection: (capability: string, data: any) =>
+    client.put(`/settings/model-selections/${capability}`, data),
 }
 
 export const usageApi = {

@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 
 from ..db import SessionLocal, get_db
 from ..deps import get_current_user, require_project_role
-from ..models import Asset, EntityDraft, Episode, Project, Scene, Script, User
+from ..models import Asset, EntityDraft, Episode, Project, Scene, Script, ScriptRevision, User
 from ..services import asset_service, parser_service, script_service
 from ..utils import serialize
 
@@ -32,6 +32,16 @@ class ScriptPatch(BaseModel):
 
 class MergeIn(BaseModel):
     merged_into: int | None = None
+
+
+def _validate_upload_filename(filename: str) -> str:
+    safe_name = (filename or "").strip()
+    if not safe_name.lower().endswith((".txt", ".md", ".docx")):
+        raise HTTPException(
+            status_code=415,
+            detail={"code": "ERR_FILE_TYPE", "message": "仅支持 TXT、MD、DOCX 文件"},
+        )
+    return safe_name
 
 
 def _extract_upload(filename: str, content: bytes) -> str:
@@ -71,18 +81,19 @@ async def upload_novel(
     file: UploadFile = File(...),
     user: User = Depends(get_current_user),
 ):
+    filename = _validate_upload_filename(file.filename or "")
     content = await file.read()
     if len(content) > 20 * 1024 * 1024:
         raise HTTPException(
             status_code=413, detail={"code": "ERR_FILE_TOO_LARGE", "message": "单文件不能超过 20MB，请分卷上传"}
         )
-    text = _extract_upload(file.filename or "", content)
+    text = _extract_upload(filename, content)
     if len(text) > 1_000_000:
         raise HTTPException(
             status_code=422, detail={"code": "ERR_VALIDATION_FAILED", "message": "文本超过 100 万字，请分卷处理"}
         )
     return {
-        "filename": file.filename,
+        "filename": filename,
         "chars": len(text),
         "text": text,
         "need_split": len(text) > 50000,
@@ -107,6 +118,7 @@ async def generate_script(
     params.setdefault("episode_count", project.episode_count)
     params.setdefault("aspect_ratio", project.aspect_ratio)
     params.setdefault("style", (project.style_profile or {}).get("style", "国风漫剧"))
+    params.setdefault("style_profile", project.style_profile or {})
     project_id = project.id
     user_id = user.id
     inspiration = payload.inspiration
@@ -154,6 +166,23 @@ def get_script(script_id: int, db: Session = Depends(get_db), user: User = Depen
     return _script_detail(db, script)
 
 
+@router.get("/scripts/{script_id}/versions")
+def list_script_versions(
+    script_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)
+):
+    script = db.get(Script, script_id)
+    if not script:
+        raise HTTPException(status_code=404, detail={"code": "ERR_NOT_FOUND", "message": "剧本不存在"})
+    require_project_role(db, script.project_id, user)
+    rows = (
+        db.query(ScriptRevision)
+        .filter(ScriptRevision.script_id == script_id)
+        .order_by(ScriptRevision.version.desc())
+        .all()
+    )
+    return [serialize(row) for row in rows]
+
+
 @router.patch("/scripts/{script_id}")
 def patch_script(
     script_id: int, payload: ScriptPatch, db: Session = Depends(get_db), user: User = Depends(get_current_user)
@@ -162,6 +191,22 @@ def patch_script(
     if not script:
         raise HTTPException(status_code=404, detail={"code": "ERR_NOT_FOUND", "message": "剧本不存在"})
     require_project_role(db, script.project_id, user, ("owner", "editor"))
+    if payload.title is not None or payload.content_json is not None:
+        previous = (
+            db.query(ScriptRevision)
+            .filter(ScriptRevision.script_id == script.id, ScriptRevision.version == script.version)
+            .first()
+        )
+        if not previous:
+            db.add(
+                ScriptRevision(
+                    script_id=script.id,
+                    version=script.version,
+                    title=script.title,
+                    content_json=script.content_json or {},
+                    created_by=user.id,
+                )
+            )
     if payload.title is not None:
         script.title = payload.title
     if payload.status:
@@ -214,6 +259,7 @@ def confirm_entity(
     if not draft:
         raise HTTPException(status_code=404, detail={"code": "ERR_NOT_FOUND", "message": "实体草稿不存在"})
     require_project_role(db, draft.project_id, user, ("owner", "editor"))
+    project = db.get(Project, draft.project_id)
     asset = (
         db.query(Asset)
         .filter(
@@ -232,6 +278,7 @@ def confirm_entity(
             user.id,
             metadata={"description": draft.description, "aliases": draft.aliases},
             change_note="由剧本解析确认生成",
+            style_profile=project.style_profile if project else None,
         )
     draft.status = "confirmed"
     draft.asset_id = asset.id
@@ -245,6 +292,7 @@ def confirm_entities_batch(
     project_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)
 ):
     require_project_role(db, project_id, user, ("owner", "editor"))
+    project = db.get(Project, project_id)
     drafts = (
         db.query(EntityDraft)
         .filter(EntityDraft.project_id == project_id, EntityDraft.status == "pending")
@@ -266,6 +314,7 @@ def confirm_entities_batch(
                 db, project_id, draft.entity_type, draft.name, user.id,
                 metadata={"description": draft.description, "aliases": draft.aliases},
                 change_note="批量确认生成",
+                style_profile=project.style_profile if project else None,
             )
             created += 1
         draft.status = "confirmed"

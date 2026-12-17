@@ -97,6 +97,7 @@ async function generate(insp: string, novel = '') {
           episode_count: store.current?.episode_count || 3,
           aspect_ratio: store.current?.aspect_ratio || '9:16',
           style: store.current?.style_profile?.style || '国风漫剧',
+          style_profile: store.current?.style_profile || {},
         },
       },
       {
@@ -106,7 +107,8 @@ async function generate(insp: string, novel = '') {
         onNotice: (data) => ElMessage.warning(data.message),
         onDone: async (data) => {
           scriptId.value = data.script_id
-          ElMessage.success('剧本生成完成')
+          if (data.demo) ElMessage.warning('已使用演示生成内容；配置可用模型后可生成正式剧本')
+          else ElMessage.success('剧本生成完成')
           await load()
           streamText.value += '\n\n[生成完成]'
         },

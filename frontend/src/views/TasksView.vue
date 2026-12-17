@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import { generationApi } from '@/api'
 
 const route = useRoute()
@@ -12,11 +12,14 @@ const loading = ref(false)
 const jobs = ref<any[]>([])
 const stats = ref<any>({})
 const filterStatus = ref('')
+const deleting = ref(false)
+const loadError = ref('')
 let timer: any = null
 let ws: WebSocket | null = null
 
 async function load() {
   loading.value = true
+  loadError.value = ''
   try {
     const [j, s] = await Promise.all([
       generationApi.jobs({ project_id: projectId.value, status: filterStatus.value || undefined, page_size: 200 }),
@@ -24,9 +27,16 @@ async function load() {
     ])
     jobs.value = j.data.items
     stats.value = s.data
+  } catch (error: any) {
+    loadError.value = errorMessage(error, '任务列表加载失败')
+    ElMessage.error(loadError.value)
   } finally {
     loading.value = false
   }
+}
+
+function errorMessage(error: any, fallback: string) {
+  return error?.response?.data?.message || error?.response?.data?.detail?.message || error?.message || fallback
 }
 
 function connectWs() {
@@ -58,22 +68,54 @@ function scheduleReload() {
 }
 
 async function retry(job: any) {
-  await generationApi.retry(job.id)
-  ElMessage.success('已重新入队')
-  load()
+  try {
+    await generationApi.retry(job.id)
+    ElMessage.success('已重新入队')
+    await load()
+  } catch (error: any) { ElMessage.error(errorMessage(error, '重试失败')) }
 }
 
 async function cancel(job: any) {
-  await generationApi.cancel(job.id)
-  ElMessage.success('已取消')
-  load()
+  try {
+    await generationApi.cancel(job.id)
+    ElMessage.success('已取消')
+    await load()
+  } catch (error: any) { ElMessage.error(errorMessage(error, '取消失败')) }
 }
 
 async function review(job: any, status: string) {
   if (!job.clips?.length) return
-  await generationApi.review(job.clips[0].id, { review_status: status, reject_reason: status === 'rejected' ? '人工驳回' : '' })
-  ElMessage.success('已更新审核状态')
-  load()
+  try {
+    await generationApi.review(job.clips[0].id, { review_status: status, reject_reason: status === 'rejected' ? '人工驳回' : '' })
+    ElMessage.success('已更新审核状态')
+    await load()
+  } catch (error: any) { ElMessage.error(errorMessage(error, '审核更新失败')) }
+}
+
+async function removeJob(job: any) {
+  try {
+    await ElMessageBox.confirm(`删除任务 #${job.id}？任务记录将从任务中心隐藏，已生成素材仍会保留。`, '删除任务', { type: 'warning', confirmButtonText: '确认删除', cancelButtonText: '取消' })
+    await generationApi.remove(job.id)
+    ElMessage.success('任务已删除')
+    await load()
+  } catch (error: any) {
+    if (error !== 'cancel' && error !== 'close') ElMessage.error(errorMessage(error, '删除失败'))
+  }
+}
+
+async function removeAll() {
+  if (!jobs.value.length) return
+  try {
+    await ElMessageBox.confirm('将删除当前项目中所有已结束的任务记录；排队中或运行中的任务会保留，已生成素材不会删除。此操作不可在任务中心撤销。', '一键删除任务', { type: 'warning', confirmButtonText: '删除已结束任务', cancelButtonText: '取消' })
+    deleting.value = true
+    const { data } = await generationApi.removeAll(projectId.value)
+    ElMessage.success(`已删除 ${data.archived} 个任务，保留运行中任务 ${data.skipped_active} 个`)
+    await load()
+  } catch (error: any) {
+    if (error !== 'cancel' && error !== 'close') ElMessage.error(errorMessage(error, '批量删除失败'))
+  } finally {
+    deleting.value = false
+  }
 }
 
 function statusType(status: string) {
@@ -106,6 +148,7 @@ onBeforeUnmount(() => {
           <el-option v-for="s in ['QUEUED','RUNNING','SUCCEEDED','FAILED','RETRYING','CANCELLED']" :key="s" :label="s" :value="s" />
         </el-select>
         <el-button @click="router.push(`/projects/${projectId}/storyboard`)">去分镜批量生成</el-button>
+        <el-button type="danger" plain :disabled="!jobs.length" :loading="deleting" @click="removeAll">一键删除</el-button>
         <el-button @click="load">刷新</el-button>
       </div>
     </div>
@@ -158,11 +201,12 @@ onBeforeUnmount(() => {
           <template #default="{ row }">{{ row.retry_count }}</template>
         </el-table-column>
         <el-table-column prop="created_at" label="创建时间" width="170" />
-        <el-table-column label="操作" width="170">
+        <el-table-column label="操作" width="210" fixed="right">
           <template #default="{ row }">
             <el-button v-if="['FAILED','CANCELLED'].includes(row.status)" size="small" link type="primary" @click="retry(row)">重试</el-button>
             <el-button v-if="['QUEUED','RETRYING'].includes(row.status)" size="small" link @click="cancel(row)">取消</el-button>
             <el-button size="small" link @click="router.push(`/projects/${projectId}/editor`)">编辑</el-button>
+            <el-button size="small" link type="danger" :disabled="['QUEUED','RUNNING','RETRYING'].includes(row.status)" @click="removeJob(row)">删除</el-button>
           </template>
         </el-table-column>
       </el-table>

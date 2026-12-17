@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { VueFlow, Background, Controls, MiniMap, addEdge } from '@xyflow/vue'
@@ -16,6 +16,10 @@ const nodes = ref<any[]>([])
 const edges = ref<any[]>([])
 const selectedNodeId = ref<string>('')
 const runLog = ref<string[]>([])
+const templates = ref<any[]>([])
+const templateDialog = ref(false)
+const selectedTemplateId = ref<number | null>(null)
+const newNodeType = ref('input')
 
 const NODE_ORDER = ['input', 'script', 'parse', 'asset', 'storyboard', 'generation', 'editor', 'export']
 const NODE_LABELS: Record<string, string> = {
@@ -64,21 +68,62 @@ async function load() {
   }
 }
 
-onMounted(load)
+async function loadTemplates() {
+  const { data } = await canvasApi.templates()
+  templates.value = data || []
+}
+
+onMounted(() => { void load(); void loadTemplates() })
 
 function onConnect(connection: any) {
   const source = connection.source
   const target = connection.target
-  const idx = (id: string) => NODE_ORDER.findIndex((t) => id === `n-${t}`)
-  if (idx(source) === -1 || idx(target) === -1) {
+  const sourceNode = nodes.value.find((node) => node.id === source)
+  const targetNode = nodes.value.find((node) => node.id === target)
+  const idx = (type: string) => NODE_ORDER.indexOf(type)
+  if (!sourceNode || !targetNode) {
     ElMessage.warning('仅支持内置 8 类节点的合法连线')
     return
   }
-  if (idx(target) <= idx(source)) {
+  if (idx(targetNode.raw?.type) < idx(sourceNode.raw?.type)) {
     ElMessage.error('连线必须按 输入→剧本→解析→资产→分镜→生成→编辑→导出 方向')
     return
   }
   edges.value = addEdge({ ...connection, id: `e-${source}-${target}-${Date.now()}` }, edges.value)
+}
+
+function addNode() {
+  const id = `n-${newNodeType.value}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`
+  const count = nodes.value.filter((node) => node.raw?.type === newNodeType.value).length
+  const raw = {
+    id,
+    type: newNodeType.value,
+    label: NODE_LABELS[newNodeType.value],
+    position: { x: 100 + (count % 4) * 220, y: 100 + Math.floor(count / 4) * 140 },
+    status: 'idle',
+    config: {},
+  }
+  nodes.value.push({ id, position: raw.position, data: { label: `${raw.label} · idle` }, class: 'node-pill idle', raw })
+  selectedNodeId.value = id
+}
+
+function deleteSelectedNode() {
+  if (!selectedNodeId.value) return
+  const removedId = selectedNodeId.value
+  nodes.value = nodes.value.filter((node) => node.id !== removedId)
+  edges.value = edges.value.filter((edge) => edge.source !== removedId && edge.target !== removedId)
+  selectedNodeId.value = nodes.value[0]?.id || ''
+}
+
+async function applySelectedTemplate() {
+  if (!selectedTemplateId.value) return
+  const { data } = await canvasApi.applyTemplate(selectedTemplateId.value, projectId.value)
+  graph.value = data
+  nodes.value = toFlowNodes(data.nodes || [])
+  edges.value = toFlowEdges(data.edges || [])
+  selectedNodeId.value = nodes.value[0]?.id || ''
+  templateDialog.value = false
+  ElMessage.success('模板已应用到项目画布')
 }
 
 function onNodeClick(event: any) {
@@ -162,11 +207,26 @@ function resetStatus() {
       </div>
       <div class="toolbar" style="margin: 0">
         <el-button @click="router.push(`/projects/${projectId}/pipeline`)">返回流水线</el-button>
+        <el-select v-model="newNodeType" style="width: 120px" aria-label="新节点类型">
+          <el-option v-for="type in NODE_ORDER" :key="type" :label="NODE_LABELS[type]" :value="type" />
+        </el-select>
+        <el-button @click="addNode">添加节点</el-button>
+        <el-button :disabled="!selectedNodeId" @click="deleteSelectedNode">删除选中</el-button>
+        <el-button @click="templateDialog = true">复用模板</el-button>
         <el-button @click="saveTemplate">存为模板</el-button>
         <el-button @click="save()">保存画布</el-button>
         <el-button type="primary" @click="runAll">运行全部</el-button>
       </div>
     </div>
+    <el-dialog v-model="templateDialog" title="复用画布模板" width="440px">
+      <el-select v-model="selectedTemplateId" placeholder="选择模板" style="width: 100%">
+        <el-option v-for="item in templates" :key="item.id" :label="item.name" :value="item.id" />
+      </el-select>
+      <template #footer>
+        <el-button @click="templateDialog = false">取消</el-button>
+        <el-button type="primary" :disabled="!selectedTemplateId" @click="applySelectedTemplate">应用模板</el-button>
+      </template>
+    </el-dialog>
 
     <div class="canvas-layout">
       <div class="panel node-palette">

@@ -33,12 +33,21 @@ def ensure_database() -> None:
 
 PLATFORM_SEED = [
     {
+        "platform": "deepseek",
+        "name": "DeepSeek",
+        "base_url": "https://api.deepseek.com/v1",
+        "api_key": os.getenv("DEEPSEEK_API_KEY", ""),
+        "capabilities": ["text"],
+        "models": {"text": "deepseek-chat"},
+        "cost_hint": {"text": {"input_per_1k": 0.002, "output_per_1k": 0.008}},
+    },
+    {
         "platform": "agnes",
         "name": "Agnes AI",
         "base_url": "https://apihub.agnes-ai.com/v1",
         "api_key": os.getenv("AGNES_API_KEY", ""),
         "capabilities": ["text", "image", "video"],
-        "models": {"text": "agnes-3.0-flash", "image": "agnes-image-1", "video": "agnes-video-1"},
+        "models": {"text": "agnes-3.0-flash", "image": "agnes-image-2.5-flash", "video": "agnes-video-2.5-flash"},
         "cost_hint": {
             "text": {"input_per_1k": 0.002, "output_per_1k": 0.006},
             "image": {"per_image": 0.08},
@@ -64,7 +73,7 @@ PLATFORM_SEED = [
         "base_url": "https://dashscope.aliyuncs.com/compatible-mode/v1",
         "api_key": "",
         "capabilities": ["text", "image", "video", "tts"],
-        "models": {"text": "qwen-plus", "image": "wanx2.1-t2i-turbo", "video": "wan2.1-t2v-turbo", "tts": "cosyvoice-v2"},
+        "models": {"text": "qwen-plus", "image": "wanx2.1-t2i-turbo", "video": "wan2.6-t2v", "tts": "cosyvoice-v2"},
         "cost_hint": {
             "text": {"input_per_1k": 0.004, "output_per_1k": 0.012},
             "image": {"per_image": 0.1},
@@ -87,8 +96,12 @@ def seed(db: Session) -> None:
         )
         db.commit()
 
-    if not db.query(ModelProvider).filter(ModelProvider.scope == "global").first():
-        for item in PLATFORM_SEED:
+    existing_platforms = {
+        p.platform
+        for p in db.query(ModelProvider).filter(ModelProvider.scope == "global").all()
+    }
+    for item in PLATFORM_SEED:
+        if item["platform"] not in existing_platforms:
             provider = ModelProvider(
                 scope="global",
                 name=item["name"],
@@ -112,7 +125,25 @@ def seed(db: Session) -> None:
                         capability=capability, priority=0,
                     )
                 )
-        db.commit()
+    # Add newly supported catalog entries to already-seeded providers without
+    # overwriting API keys or existing user configuration.
+    for item in PLATFORM_SEED:
+        provider = db.query(ModelProvider).filter(
+            ModelProvider.scope == "global", ModelProvider.platform == item["platform"]
+        ).first()
+        if not provider:
+            continue
+        existing_configs = {
+            (row.capability, row.model_name)
+            for row in db.query(ModelConfig).filter(ModelConfig.provider_id == provider.id).all()
+        }
+        for capability, model_name in item["models"].items():
+            if (capability, model_name) not in existing_configs:
+                db.add(ModelConfig(
+                    provider_id=provider.id, scope="global", model_name=model_name,
+                    capability=capability, priority=0,
+                ))
+    db.commit()
 
     if not db.query(PromptTemplate).filter(PromptTemplate.project_id.is_(None)).first():
         templates = [
@@ -148,10 +179,13 @@ def seed(db: Session) -> None:
     from .services import gateway
 
     if not gateway.get_app_setting(db, "default_provider"):
-        agnes = db.query(ModelProvider).filter(ModelProvider.platform == "agnes").first()
-        if agnes:
+        preferred = (settings.DEFAULT_PROVIDER or "deepseek").lower()
+        provider = db.query(ModelProvider).filter(ModelProvider.platform == preferred).first()
+        if not provider:
+            provider = db.query(ModelProvider).filter(ModelProvider.platform == "bailian").first()
+        if provider:
             gateway.set_app_setting(
-                db, "default_provider", {"provider_id": agnes.id, "platform": agnes.platform}
+                db, "default_provider", {"provider_id": provider.id, "platform": provider.platform}
             )
 
 
