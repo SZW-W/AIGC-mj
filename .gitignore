@@ -1,0 +1,59 @@
+# ===== Python / backend =====
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# ===== Environment / secrets (NEVER commit) =====
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+credentials.json
+
+# ===== Node / frontend =====
+node_modules/
+dist/
+dist-ssr/
+coverage/
+*.tsbuildinfo
+.eslintcache
+*.local
+
+# ===== Logs / runtime output =====
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+output/
+storage/
+*.sqlite
+*.db
+
+# ===== OS / editor =====
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.suo
+*.sw?
+
+# ===== WorkBuddy / tool cache =====
+.workbuddy/
+.screenshots/
+.trae-html-share-packages/
